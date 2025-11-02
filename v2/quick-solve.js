@@ -163,6 +163,10 @@ class QuickSolveApp {
       this.reset();
     });
     
+    document.getElementById('confirmRobotsBtn').addEventListener('click', () => {
+      this.confirmRobots();
+    });
+    
     // 标签页
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -246,8 +250,15 @@ class QuickSolveApp {
     this.updateRobotList();
     this.renderMainBoard();
     
-    // 检查是否完成
-    if (Object.values(this.robotPositions).every(pos => pos !== null)) {
+    // 检查是否所有棋子都设置完成，启用确认按钮
+    const allSet = Object.values(this.robotPositions).every(pos => pos !== null);
+    document.getElementById('confirmRobotsBtn').disabled = !allSet;
+  }
+  
+  confirmRobots() {
+    // 用户点击确认按钮后才进入下一阶段
+    const allSet = Object.values(this.robotPositions).every(pos => pos !== null);
+    if (allSet) {
       this.startTargetPhase();
     }
   }
@@ -827,12 +838,17 @@ class QuickSolveApp {
         this.boardRenderer = new BoardRenderer(canvas, this.board);
       }
       
-      const robots = [];
-      Object.entries(this.robotPositions).forEach(([color, pos]) => {
-        if (pos) {
-          robots.push({ color, x: pos.x, y: pos.y });
-        }
-      });
+      // 优先使用game.robots（动画阶段），否则使用robotPositions（设置阶段）
+      let robots = [];
+      if (this.game && this.game.robots) {
+        robots = this.game.robots.map(r => ({ color: r.color, x: r.x, y: r.y }));
+      } else {
+        Object.entries(this.robotPositions).forEach(([color, pos]) => {
+          if (pos) {
+            robots.push({ color, x: pos.x, y: pos.y });
+          }
+        });
+      }
       
       this.boardRenderer.render(robots, { showCoordinates: false });
     } else {

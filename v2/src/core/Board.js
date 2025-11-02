@@ -193,8 +193,18 @@ export class Board {
           // 复制墙壁（合并，不覆盖外边界墙）
           Object.keys(sourceCell.walls).forEach(side => {
             if (sourceCell.hasWall(side)) {
-              // 只有在不是外边界的情况下才设置墙壁
-              if (!this.isOuterBoundary(offset.x + x, offset.y + y, side)) {
+              const targetX = offset.x + x;
+              const targetY = offset.y + y;
+              
+              // 只跳过大棋盘的真正外边界，接缝处的墙壁需要保留
+              const isRealOuterBoundary = (
+                (side === 'top' && targetY === 0) ||
+                (side === 'bottom' && targetY === this.size - 1) ||
+                (side === 'left' && targetX === 0) ||
+                (side === 'right' && targetX === this.size - 1)
+              );
+              
+              if (!isRealOuterBoundary) {
                 targetCell.setWall(side, true);
                 wallCount++;
               } else {
