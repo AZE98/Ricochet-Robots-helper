@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>四棋子滑动游戏求解器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .board-section {
+            flex: 1;
+        }
+
+        .control-section {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .board-container {
+            display: inline-block;
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(16, 30px);
+            grid-template-rows: repeat(16, 30px);
+            gap: 0;
+            background: white;
+            border: 2px solid #333;
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #ddd;
+            position: relative;
+            cursor: pointer;
+            background: white;
+            transition: background 0.2s;
+        }
+
+        .cell:hover {
+            background: #f5f5f5;
+        }
+
+        .cell.target {
+            background: #ffd700 !important;
+        }
+
+        .cell .wall-top {
+            position: absolute;
+            top: -2px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #333;
+        }
+
+        .cell .wall-right {
+            position: absolute;
+            top: 0;
+            right: -2px;
+            bottom: 0;
+            width: 4px;
+            background: #333;
+        }
+
+        .cell .wall-bottom {
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #333;
+        }
+
+        .cell .wall-left {
+            position: absolute;
+            top: 0;
+            left: -2px;
+            bottom: 0;
+            width: 4px;
+            background: #333;
+        }
+
+        .robot {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 10;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .robot-0 { background: #e74c3c; }
+        .robot-1 { background: #3498db; }
+        .robot-2 { background: #2ecc71; }
+        .robot-3 { background: #f39c12; }
+
+        .robot.active {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .mode-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-mode {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-mode.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            grid-column: span 2;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .robot-positions {
+            display: grid;
+            gap: 8px;
+        }
+
+        .robot-pos {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: white;
+            border-radius: 6px;
+            border: 2px solid transparent;
+        }
+
+        .robot-pos.active {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+
+        .robot-indicator {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .robot-coords {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .result-box {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .result-box:empty::before {
+            content: '求解结果将显示在这里...';
+            color: #999;
+            font-style: italic;
+        }
+
+        .step-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            font-family: 'Courier New', monospace;
+        }
+
+        .step-number {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #c3e6cb;
+            font-weight: 600;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #f5c6cb;
+            font-weight: 600;
+        }
+
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+        }
+
+        .speed-control input {
+            flex: 1;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .legend {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ddd;
+        }
+
+        .legend-icon.wall {
+            background: #333;
+        }
+
+        .legend-icon.target {
+            background: #ffd700;
+        }
+
+        /* 路径线样式 */
+        .path-line {
+            position: absolute;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+
+        .path-line.horizontal {
+            height: 3px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .path-line.vertical {
+            width: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .path-line-0 { color: #e74c3c; }
+        .path-line-1 { color: #3498db; }
+        .path-line-2 { color: #2ecc71; }
+        .path-line-3 { color: #f39c12; }
+
+        /* 步骤序号标记 */
+        .step-marker {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            z-index: 6;
+            pointer-events: none;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .step-marker-0 { color: #e74c3c; border-color: #e74c3c; }
+        .step-marker-1 { color: #3498db; border-color: #3498db; }
+        .step-marker-2 { color: #2ecc71; border-color: #2ecc71; }
+        .step-marker-3 { color: #f39c12; border-color: #f39c12; }
+
+        /* 步骤项的棋子指示器 */
+        .step-robot-indicator {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .step-robot-0 { background: #e74c3c; }
+        .step-robot-1 { background: #3498db; }
+        .step-robot-2 { background: #2ecc71; }
+        .step-robot-3 { background: #f39c12; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 四棋子滑动游戏求解器</h1>
+        <p class="subtitle">使用 BFS 算法寻找最优解 | 点击格子边缘添加墙壁，点击格子中心设置棋子/终点</p>
+        
+        <div class="main-layout">
+            <!-- 棋盘区域 -->
+            <div class="board-section">
+                <div class="board-container">
+                    <div id="board" class="board"></div>
+                </div>
+                
+                <div class="card" style="margin-top: 20px;">
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-icon wall"></div>
+                            <span>墙壁</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-icon target"></div>
+                            <span>终点</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="robot-indicator" style="background: #e74c3c;">1</div>
+                            <span>红色棋子</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="robot-indicator" style="background: #3498db;">2</div>
+                            <span>蓝色棋子</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="robot-indicator" style="background: #2ecc71;">3</div>
+                            <span>绿色棋子</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="robot-indicator" style="background: #f39c12;">4</div>
+                            <span>黄色棋子</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 控制面板 -->
+            <div class="control-section">
+                <!-- 编辑模式 -->
+                <div class="card">
+                    <h3>🎨 编辑模式</h3>
+                    <div class="mode-buttons">
+                        <button class="btn btn-mode active" data-mode="wall">墙壁</button>
+                        <button class="btn btn-mode" data-mode="target">终点</button>
+                        <button class="btn btn-mode" data-mode="robot0">棋子1</button>
+                        <button class="btn btn-mode" data-mode="robot1">棋子2</button>
+                        <button class="btn btn-mode" data-mode="robot2">棋子3</button>
+                        <button class="btn btn-mode" data-mode="robot3">棋子4</button>
+                    </div>
+                </div>
+
+                <!-- 棋子位置 -->
+                <div class="card">
+                    <h3>📍 棋子位置</h3>
+                    <div class="robot-positions">
+                        <div class="robot-pos">
+                            <div class="robot-indicator" style="background: #e74c3c;">1</div>
+                            <div class="robot-coords" id="robot0-pos">(0, 0)</div>
+                        </div>
+                        <div class="robot-pos">
+                            <div class="robot-indicator" style="background: #3498db;">2</div>
+                            <div class="robot-coords" id="robot1-pos">(15, 0)</div>
+                        </div>
+                        <div class="robot-pos">
+                            <div class="robot-indicator" style="background: #2ecc71;">3</div>
+                            <div class="robot-coords" id="robot2-pos">(0, 15)</div>
+                        </div>
+                        <div class="robot-pos">
+                            <div class="robot-indicator" style="background: #f39c12;">4</div>
+                            <div class="robot-coords" id="robot3-pos">(15, 15)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="card">
+                    <h3>⚙️ 操作</h3>
+                    <button class="btn btn-primary" id="solveBtn">
+                        <span>🔍 求解最优路径</span>
+                    </button>
+                    <div class="mode-buttons">
+                        <button class="btn btn-secondary" id="clearBtn">清空棋盘</button>
+                        <button class="btn btn-success" id="loadExampleBtn">加载示例</button>
+                    </div>
+                </div>
+
+                <!-- 导入导出功能 -->
+                <div class="card">
+                    <h3>💾 导入/导出</h3>
+                    <div class="mode-buttons">
+                        <button class="btn btn-secondary" id="exportBoardBtn">📤 导出棋盘</button>
+                        <button class="btn btn-secondary" id="importBoardBtn">📥 导入棋盘</button>
+                    </div>
+                    <button class="btn btn-success" id="exportStepsBtn" style="margin-top: 10px;" disabled>
+                        📋 导出步骤列表
+                    </button>
+                    <input type="file" id="importFileInput" accept=".json" style="display: none;">
+                </div>
+
+                <!-- 动画控制 -->
+                <div class="card" id="animationCard" style="display: none;">
+                    <h3>🎬 动画控制</h3>
+                    <div class="animation-controls">
+                        <button class="btn btn-secondary" id="playBtn">▶ 播放</button>
+                        <button class="btn btn-secondary" id="pauseBtn">⏸ 暂停</button>
+                        <button class="btn btn-secondary" id="resetBtn">⏮ 重置</button>
+                    </div>
+                    <div class="speed-control">
+                        <label>速度：</label>
+                        <input type="range" id="speedSlider" min="100" max="2000" value="1000" step="100">
+                        <span id="speedValue">1.0x</span>
+                    </div>
+                </div>
+
+                <!-- 结果显示 -->
+                <div class="card">
+                    <h3>📊 求解结果</h3>
+                    <div class="result-box" id="resultBox"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
+

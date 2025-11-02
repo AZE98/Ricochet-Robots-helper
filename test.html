@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>算法测试</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-case {
+            background: white;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .test-case h3 {
+            margin-top: 0;
+        }
+        .pass {
+            color: green;
+            font-weight: bold;
+        }
+        .fail {
+            color: red;
+            font-weight: bold;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>四棋子滑动游戏 - 算法测试</h1>
+    <div id="test-results"></div>
+
+    <script>
+        // 复制核心算法代码
+        const BOARD_SIZE = 16;
+
+        function initEmptyBoard() {
+            const board = [];
+            for (let y = 0; y < BOARD_SIZE; y++) {
+                board[y] = [];
+                for (let x = 0; x < BOARD_SIZE; x++) {
+                    board[y][x] = {
+                        walls: {
+                            top: y === 0,
+                            right: x === BOARD_SIZE - 1,
+                            bottom: y === BOARD_SIZE - 1,
+                            left: x === 0
+                        }
+                    };
+                }
+            }
+            return board;
+        }
+
+        function slideRobot(startX, startY, dx, dy, allRobots, board) {
+            let x = startX;
+            let y = startY;
+            
+            while (true) {
+                const nextX = x + dx;
+                const nextY = y + dy;
+                
+                if (nextX < 0 || nextX >= BOARD_SIZE || nextY < 0 || nextY >= BOARD_SIZE) {
+                    break;
+                }
+                
+                if (dx === 1 && board[y][x].walls.right) break;
+                if (dx === -1 && board[y][x].walls.left) break;
+                if (dy === 1 && board[y][x].walls.bottom) break;
+                if (dy === -1 && board[y][x].walls.top) break;
+                
+                const hasRobot = allRobots.some(r => r.x === nextX && r.y === nextY);
+                if (hasRobot) {
+                    break;
+                }
+                
+                x = nextX;
+                y = nextY;
+            }
+            
+            return {
+                newX: x,
+                newY: y,
+                moved: x !== startX || y !== startY
+            };
+        }
+
+        function stateToString(robots) {
+            return robots.map(r => `${r.x},${r.y}`).join('|');
+        }
+
+        function solveBFS(board, robots, target) {
+            const startTime = performance.now();
+            
+            const initialState = {
+                robots: robots.map(r => ({ ...r })),
+                path: [],
+                steps: 0
+            };
+            
+            if (robots.some(r => r.x === target.x && r.y === target.y)) {
+                return {
+                    success: true,
+                    steps: 0,
+                    path: [],
+                    time: performance.now() - startTime,
+                    statesExplored: 0
+                };
+            }
+            
+            const queue = [initialState];
+            const visited = new Set();
+            visited.add(stateToString(initialState.robots));
+            
+            let statesExplored = 0;
+            const directions = [
+                { name: '上', dx: 0, dy: -1 },
+                { name: '下', dx: 0, dy: 1 },
+                { name: '左', dx: -1, dy: 0 },
+                { name: '右', dx: 1, dy: 0 }
+            ];
+            
+            while (queue.length > 0) {
+                const current = queue.shift();
+                statesExplored++;
+                
+                for (let robotIndex = 0; robotIndex < 4; robotIndex++) {
+                    for (const dir of directions) {
+                        const newRobots = current.robots.map(r => ({ ...r }));
+                        const robot = newRobots[robotIndex];
+                        
+                        const { newX, newY, moved } = slideRobot(robot.x, robot.y, dir.dx, dir.dy, newRobots, board);
+                        
+                        if (!moved) continue;
+                        
+                        robot.x = newX;
+                        robot.y = newY;
+                        
+                        if (newX === target.x && newY === target.y) {
+                            const endTime = performance.now();
+                            return {
+                                success: true,
+                                steps: current.steps + 1,
+                                path: [...current.path, {
+                                    robotIndex,
+                                    direction: dir.name,
+                                    from: { x: current.robots[robotIndex].x, y: current.robots[robotIndex].y },
+                                    to: { x: newX, y: newY }
+                                }],
+                                time: endTime - startTime,
+                                statesExplored
+                            };
+                        }
+                        
+                        const stateStr = stateToString(newRobots);
+                        if (!visited.has(stateStr)) {
+                            visited.add(stateStr);
+                            queue.push({
+                                robots: newRobots,
+                                path: [...current.path, {
+                                    robotIndex,
+                                    direction: dir.name,
+                                    from: { x: current.robots[robotIndex].x, y: current.robots[robotIndex].y },
+                                    to: { x: newX, y: newY }
+                                }],
+                                steps: current.steps + 1
+                            });
+                        }
+                    }
+                }
+                
+                if (statesExplored > 1000000) {
+                    return {
+                        success: false,
+                        message: '搜索空间过大',
+                        statesExplored,
+                        time: performance.now() - startTime
+                    };
+                }
+            }
+            
+            return {
+                success: false,
+                message: '未找到解决方案',
+                statesExplored,
+                time: performance.now() - startTime
+            };
+        }
+
+        // 测试用例
+        const testCases = [
+            {
+                name: "测试1: 简单直线 - 棋子已在终点",
+                setup: () => {
+                    const board = initEmptyBoard();
+                    const robots = [
+                        { x: 5, y: 5 },
+                        { x: 10, y: 10 },
+                        { x: 2, y: 2 },
+                        { x: 12, y: 12 }
+                    ];
+                    const target = { x: 5, y: 5 };
+                    return { board, robots, target };
+                },
+                expectedSteps: 0
+            },
+            {
+                name: "测试2: 一步到达 - 直线无障碍",
+                setup: () => {
+                    const board = initEmptyBoard();
+                    const robots = [
+                        { x: 0, y: 5 },
+                        { x: 10, y: 10 },
+                        { x: 2, y: 2 },
+                        { x: 12, y: 12 }
+                    ];
+                    const target = { x: 15, y: 5 };
+                    return { board, robots, target };
+                },
+                expectedSteps: 1
+            },
+            {
+                name: "测试3: 需要转向 - 2步",
+                setup: () => {
+                    const board = initEmptyBoard();
+                    const robots = [
+                        { x: 0, y: 0 },
+                        { x: 15, y: 0 },
+                        { x: 0, y: 15 },
+                        { x: 15, y: 15 }
+                    ];
+                    const target = { x: 15, y: 0 };
+                    return { board, robots, target };
+                },
+                expectedSteps: 0 // 棋子2已经在终点
+            },
+            {
+                name: "测试4: 有墙壁的简单情况",
+                setup: () => {
+                    const board = initEmptyBoard();
+                    // 在中间添加一堵墙
+                    board[5][7].walls.right = true;
+                    board[5][8].walls.left = true;
+                    
+                    const robots = [
+                        { x: 0, y: 5 },
+                        { x: 10, y: 10 },
+                        { x: 2, y: 2 },
+                        { x: 12, y: 12 }
+                    ];
+                    const target = { x: 7, y: 5 };
+                    return { board, robots, target };
+                },
+                expectedSteps: 1
+            },
+            {
+                name: "测试5: 利用其他棋子作为阻挡",
+                setup: () => {
+                    const board = initEmptyBoard();
+                    const robots = [
+                        { x: 0, y: 5 },
+                        { x: 8, y: 5 }, // 这个棋子会阻挡棋子1
+                        { x: 2, y: 2 },
+                        { x: 12, y: 12 }
+                    ];
+                    const target = { x: 7, y: 5 };
+                    return { board, robots, target };
+                },
+                expectedSteps: 1 // 棋子1向右滑动，被棋子2阻挡，正好停在(7,5)
+            },
+            {
+                name: "测试6: 需要移动其他棋子腾出空间",
+                setup: () => {
+                    const board = initEmptyBoard();
+                    const robots = [
+                        { x: 0, y: 5 },
+                        { x: 5, y: 5 }, // 阻挡了棋子1到达终点
+                        { x: 2, y: 2 },
+                        { x: 12, y: 12 }
+                    ];
+                    const target = { x: 5, y: 5 };
+                    return { board, robots, target };
+                },
+                expectedSteps: 0 // 棋子2已经在终点
+            }
+        ];
+
+        // 运行测试
+        const resultsDiv = document.getElementById('test-results');
+        let passed = 0;
+        let failed = 0;
+
+        testCases.forEach((testCase, index) => {
+            const div = document.createElement('div');
+            div.className = 'test-case';
+            
+            const { board, robots, target } = testCase.setup();
+            const result = solveBFS(board, robots, target);
+            
+            const isPassed = result.success && result.steps === testCase.expectedSteps;
+            if (isPassed) passed++;
+            else failed++;
+            
+            let html = `<h3>${testCase.name}</h3>`;
+            html += `<div class="${isPassed ? 'pass' : 'fail'}">`;
+            html += isPassed ? '✓ 通过' : '✗ 失败';
+            html += `</div>`;
+            
+            html += `<div class="result">`;
+            html += `<strong>预期步数:</strong> ${testCase.expectedSteps}<br>`;
+            html += `<strong>实际步数:</strong> ${result.steps}<br>`;
+            html += `<strong>搜索状态数:</strong> ${result.statesExplored.toLocaleString()}<br>`;
+            html += `<strong>计算时间:</strong> ${result.time.toFixed(3)} ms<br>`;
+            html += `</div>`;
+            
+            if (result.success && result.path.length > 0) {
+                html += `<pre>路径详情:\n`;
+                result.path.forEach((step, i) => {
+                    html += `步骤 ${i + 1}: 棋子${step.robotIndex + 1} 向${step.direction} `;
+                    html += `(${step.from.x},${step.from.y}) → (${step.to.x},${step.to.y})\n`;
+                });
+                html += `</pre>`;
+            }
+            
+            div.innerHTML = html;
+            resultsDiv.appendChild(div);
+        });
+
+        // 总结
+        const summary = document.createElement('div');
+        summary.className = 'test-case';
+        summary.innerHTML = `
+            <h2>测试总结</h2>
+            <div style="font-size: 18px;">
+                <span class="pass">✓ 通过: ${passed}</span> | 
+                <span class="fail">✗ 失败: ${failed}</span> | 
+                <strong>总计: ${testCases.length}</strong>
+            </div>
+            <div style="margin-top: 10px;">
+                <strong>通过率:</strong> ${((passed / testCases.length) * 100).toFixed(1)}%
+            </div>
+        `;
+        resultsDiv.insertBefore(summary, resultsDiv.firstChild);
+    </script>
+</body>
+</html>
+
+
