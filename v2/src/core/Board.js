@@ -190,7 +190,7 @@ export class Board {
           const sourceCell = rotatedCells[y][x];
           const targetCell = this.cells[offset.y + y][offset.x + x];
           
-          // 复制墙壁（合并，不覆盖外边界墙）
+          // 复制墙壁（合并，不覆盖外边界墙，并设置双向墙壁）
           Object.keys(sourceCell.walls).forEach(side => {
             if (sourceCell.hasWall(side)) {
               const targetX = offset.x + x;
@@ -205,8 +205,26 @@ export class Board {
               );
               
               if (!isRealOuterBoundary) {
+                // 设置当前格子的墙壁
                 targetCell.setWall(side, true);
                 wallCount++;
+                
+                // 设置相邻格子的对应墙壁（双向墙壁）
+                const opposites = {
+                  top: { side: 'bottom', dx: 0, dy: -1 },
+                  bottom: { side: 'top', dx: 0, dy: 1 },
+                  left: { side: 'right', dx: -1, dy: 0 },
+                  right: { side: 'left', dx: 1, dy: 0 }
+                };
+                
+                const opposite = opposites[side];
+                const adjX = targetX + opposite.dx;
+                const adjY = targetY + opposite.dy;
+                
+                // 检查相邻格子是否在棋盘范围内
+                if (adjX >= 0 && adjX < this.size && adjY >= 0 && adjY < this.size) {
+                  this.cells[adjY][adjX].setWall(opposite.side, true);
+                }
               } else {
                 skippedWalls++;
               }

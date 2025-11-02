@@ -205,6 +205,25 @@ class QuickSolveApp {
     const x = Math.floor(canvasX / cellSize);
     const y = Math.floor(canvasY / cellSize);
     
+    // 调试日志
+    if (this.phase === 'robot') {
+      console.log('[Click Debug]', {
+        clickX: clickX.toFixed(2),
+        clickY: clickY.toFixed(2),
+        rectWidth: rect.width.toFixed(2),
+        rectHeight: rect.height.toFixed(2),
+        canvasWidth: canvas.width,
+        canvasHeight: canvas.height,
+        scaleX: scaleX.toFixed(4),
+        scaleY: scaleY.toFixed(4),
+        canvasX: canvasX.toFixed(2),
+        canvasY: canvasY.toFixed(2),
+        cellSize: cellSize.toFixed(2),
+        gridX: x,
+        gridY: y
+      });
+    }
+    
     // 边界检查
     if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
     
