@@ -105,6 +105,23 @@
     .board-color-badge.blue { background: #3E577F; }
     .board-color-badge.green { background: #3B991E; }
 
+    .preview-btn {
+      margin-left: auto;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.2s;
+    }
+
+    .preview-btn:hover {
+      background: #5568d3;
+      transform: scale(1.1);
+    }
+
     .face-selector {
       display: flex;
       gap: 8px;
@@ -446,6 +463,135 @@
 
     ::-webkit-scrollbar-thumb:hover {
       background: #5568d3;
+    }
+
+    /* 预览模态框 */
+    .preview-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .preview-content {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      animation: slideUp 0.3s;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .preview-header h3 {
+      margin: 0;
+      color: #333;
+    }
+
+    .close-btn {
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      background: #c82333;
+      transform: scale(1.1);
+    }
+
+    .preview-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #e9ecef;
+    }
+
+    .preview-tab {
+      padding: 10px 20px;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #6c757d;
+      transition: all 0.2s;
+    }
+
+    .preview-tab:hover {
+      color: #495057;
+    }
+
+    .preview-tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .preview-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    #previewCanvas {
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .preview-stats {
+      display: flex;
+      gap: 20px;
+      font-size: 14px;
+      color: #495057;
+    }
+
+    .preview-stats div {
+      padding: 8px 16px;
+      background: #f8f9fa;
+      border-radius: 4px;
     }
   </style>
 </head>

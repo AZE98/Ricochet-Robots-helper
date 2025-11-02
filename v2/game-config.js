@@ -74,6 +74,7 @@ class GameConfigurator {
           <div class="board-header">
             <div class="board-color-badge ${board.color}"></div>
             <strong>棋盘 ${board.id} - ${colorNames[board.color]}</strong>
+            <button class="preview-btn" data-board-id="${board.id}" title="预览">👁️</button>
           </div>
           <div style="font-size: 12px; color: #6c757d; margin-bottom: 8px;">
             墙壁: ${board.faceA?.walls?.length || 0} / ${board.faceB?.walls?.length || 0}<br>
@@ -89,6 +90,15 @@ class GameConfigurator {
     }).join('');
 
     container.innerHTML = html;
+    
+    // 绑定预览按钮
+    container.querySelectorAll('.preview-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const boardId = parseInt(btn.dataset.boardId);
+        this.showBoardPreview(boardId);
+      });
+    });
     
     // 绑定面选择
     container.querySelectorAll('.face-btn').forEach(btn => {
@@ -373,8 +383,11 @@ class GameConfigurator {
       // 构建配置数组
       const configArray = positions.map(pos => this.boardConfig[pos]);
       
-      // 生成编码
-      const gameCode = Encoder.encodeGame(configArray, this.robotPositions);
+      // 先编码棋盘配置
+      const boardCode = Encoder.encodeBoardConfig(configArray);
+      
+      // 再生成完整编码
+      const gameCode = Encoder.encodeGame(boardCode, this.robotPositions);
       
       console.log('[Configurator] 生成成功:', gameCode);
       console.log('[Configurator] 配置:', configArray);
@@ -498,6 +511,233 @@ class GameConfigurator {
     setTimeout(() => {
       messageEl.classList.remove('show');
     }, 3000);
+  }
+  
+  showBoardPreview(boardId) {
+    const board = this.smallBoards.find(b => b.id === boardId);
+    if (!board) return;
+    
+    console.log('[Configurator] 预览棋盘:', boardId);
+    
+    // 创建模态框
+    const modal = document.createElement('div');
+    modal.className = 'preview-modal';
+    modal.innerHTML = `
+      <div class="preview-content">
+        <div class="preview-header">
+          <h3>棋盘 ${boardId} 预览</h3>
+          <button class="close-btn">×</button>
+        </div>
+        <div class="preview-tabs">
+          <button class="preview-tab active" data-face="0">正面 A</button>
+          <button class="preview-tab" data-face="1">背面 B</button>
+        </div>
+        <div class="preview-body">
+          <canvas id="previewCanvas"></canvas>
+          <div class="preview-stats" id="previewStats"></div>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // 绑定关闭
+    modal.querySelector('.close-btn').addEventListener('click', () => {
+      modal.remove();
+    });
+    
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.remove();
+      }
+    });
+    
+    // 绑定标签页切换
+    let currentFace = 0;
+    modal.querySelectorAll('.preview-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        modal.querySelectorAll('.preview-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentFace = parseInt(tab.dataset.face);
+        renderPreview(currentFace);
+      });
+    });
+    
+    // 渲染预览
+    const renderPreview = (faceId) => {
+      const canvas = modal.querySelector('#previewCanvas');
+      const ctx = canvas.getContext('2d');
+      const face = faceId === 0 ? board.faceA : board.faceB;
+      
+      // 设置画布大小
+      const cellSize = 40;
+      const size = 8;
+      canvas.width = size * cellSize;
+      canvas.height = size * cellSize;
+      
+      // 绘制背景
+      ctx.fillStyle = '#FFFCF6';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // 绘制网格
+      ctx.strokeStyle = '#d4b89a';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= size; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * cellSize, 0);
+        ctx.lineTo(i * cellSize, size * cellSize);
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(0, i * cellSize);
+        ctx.lineTo(size * cellSize, i * cellSize);
+        ctx.stroke();
+      }
+      
+      // 绘制墙壁
+      if (face.walls) {
+        ctx.strokeStyle = '#42311B';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'square';
+        
+        face.walls.forEach(wall => {
+          wall.sides.forEach(side => {
+            const x = wall.x * cellSize;
+            const y = wall.y * cellSize;
+            
+            ctx.beginPath();
+            switch(side) {
+              case 'top':
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + cellSize, y);
+                break;
+              case 'right':
+                ctx.moveTo(x + cellSize, y);
+                ctx.lineTo(x + cellSize, y + cellSize);
+                break;
+              case 'bottom':
+                ctx.moveTo(x, y + cellSize);
+                ctx.lineTo(x + cellSize, y + cellSize);
+                break;
+              case 'left':
+                ctx.moveTo(x, y);
+                ctx.lineTo(x, y + cellSize);
+                break;
+            }
+            ctx.stroke();
+          });
+        });
+      }
+      
+      // 绘制分光镜
+      if (face.prisms) {
+        face.prisms.forEach(prism => {
+          const x = prism.x * cellSize;
+          const y = prism.y * cellSize;
+          const center = cellSize / 2;
+          
+          // 绘制对角线
+          const colors = {
+            red: '#DF2822',
+            yellow: '#EFC71E',
+            blue: '#3E577F',
+            green: '#3B991E'
+          };
+          
+          ctx.strokeStyle = colors[prism.color];
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          
+          if (prism.direction === '\\') {
+            ctx.moveTo(x + 5, y + 5);
+            ctx.lineTo(x + cellSize - 5, y + cellSize - 5);
+          } else {
+            ctx.moveTo(x + 5, y + cellSize - 5);
+            ctx.lineTo(x + cellSize - 5, y + 5);
+          }
+          
+          ctx.stroke();
+          
+          // 绘制颜色标识
+          ctx.fillStyle = colors[prism.color];
+          ctx.beginPath();
+          ctx.arc(x + center, y + center, 5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      
+      // 绘制终点
+      if (face.targets) {
+        face.targets.forEach(target => {
+          const x = target.x * cellSize + cellSize / 2;
+          const y = target.y * cellSize + cellSize / 2;
+          const radius = cellSize / 4;
+          
+          const colors = {
+            red: '#DF2822',
+            yellow: '#EFC71E',
+            blue: '#3E577F',
+            green: '#3B991E'
+          };
+          
+          ctx.save();
+          
+          if (target.color === 'rainbow') {
+            // 彩虹色
+            const gradient = ctx.createConicGradient(0, x, y);
+            gradient.addColorStop(0, colors.red);
+            gradient.addColorStop(0.25, colors.yellow);
+            gradient.addColorStop(0.5, colors.green);
+            gradient.addColorStop(0.75, colors.blue);
+            gradient.addColorStop(1, colors.red);
+            ctx.fillStyle = gradient;
+          } else {
+            ctx.fillStyle = colors[target.color];
+          }
+          
+          ctx.beginPath();
+          switch(target.shape) {
+            case 'circle':
+              ctx.arc(x, y, radius, 0, Math.PI * 2);
+              break;
+            case 'square':
+              ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
+              break;
+            case 'triangle':
+              ctx.moveTo(x, y - radius);
+              ctx.lineTo(x + radius, y + radius);
+              ctx.lineTo(x - radius, y + radius);
+              ctx.closePath();
+              break;
+            case 'hexagon':
+              for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 3) * i;
+                const px = x + radius * Math.cos(angle);
+                const py = y + radius * Math.sin(angle);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              break;
+          }
+          ctx.fill();
+          
+          ctx.restore();
+        });
+      }
+      
+      // 更新统计
+      const stats = modal.querySelector('#previewStats');
+      stats.innerHTML = `
+        <div><strong>墙壁:</strong> ${face.walls?.length || 0} 处</div>
+        <div><strong>分光镜:</strong> ${face.prisms?.length || 0} 个</div>
+        <div><strong>终点:</strong> ${face.targets?.length || 0} 个</div>
+      `;
+    };
+    
+    // 初始渲染
+    renderPreview(0);
   }
 }
 
