@@ -307,13 +307,12 @@ export class BoardRenderer {
     const py = this.padding + y * this.cellSize;
     const center = this.cellSize / 2;
     
-    // 绘制背景色
-    this.ctx.fillStyle = this.colors.prism[prism.color];
-    this.ctx.fillRect(px, py, this.cellSize, this.cellSize);
+    // 不绘制背景色，保持格子原本的颜色
     
-    // 绘制对角线
+    // 绘制对角线（加粗）
     this.ctx.strokeStyle = this.colors.robot[prism.color];
-    this.ctx.lineWidth = 3;
+    this.ctx.lineWidth = 5;  // 从3增加到5
+    this.ctx.lineCap = 'round';  // 圆角端点
     this.ctx.beginPath();
     
     if (prism.direction === '\\') {
@@ -331,7 +330,7 @@ export class BoardRenderer {
     // 绘制颜色标识（小圆点）
     this.ctx.fillStyle = this.colors.robot[prism.color];
     this.ctx.beginPath();
-    this.ctx.arc(px + center, py + center, 4, 0, Math.PI * 2);
+    this.ctx.arc(px + center, py + center, 5, 0, Math.PI * 2);  // 从4增加到5
     this.ctx.fill();
   }
   
