@@ -178,6 +178,7 @@
       cursor: pointer;
       background: transparent;
       transition: background 0.2s;
+      z-index: 10; /* 确保在其他元素之上 */
     }
     
     .cell-edge:hover {
@@ -215,6 +216,8 @@
     .cell-wall {
       position: absolute;
       background: #333;
+      pointer-events: none; /* 墙壁不拦截鼠标事件 */
+      z-index: 5;
     }
     
     .cell-wall.top {
@@ -259,6 +262,8 @@
       align-items: center;
       justify-content: center;
       border-radius: 4px;
+      pointer-events: none; /* 不拦截鼠标事件 */
+      z-index: 3;
     }
     
     .cell-prism.red { 
@@ -295,6 +300,8 @@
       justify-content: center;
       border-radius: 50%;
       border: 2px solid currentColor;
+      pointer-events: none; /* 不拦截鼠标事件 */
+      z-index: 3;
     }
     
     .cell-coord {
@@ -303,6 +310,8 @@
       right: 2px;
       font-size: 8px;
       color: #999;
+      pointer-events: none; /* 不拦截鼠标事件 */
+      z-index: 2;
     }
     
     .btn {
