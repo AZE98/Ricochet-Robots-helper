@@ -350,7 +350,6 @@ class QuickSolveApp {
     ctx.fillStyle = '#FFFCF6';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
-    // 简化的预览渲染（只绘制关键元素）
     const face = boardData.faces[faceId];
     
     // 绘制网格
@@ -399,6 +398,80 @@ class QuickSolveApp {
         });
       });
     }
+    
+    // 绘制棱镜
+    if (face.prisms) {
+      const colorCodes = { red: '#DF2822', yellow: '#EFC71E', blue: '#3E577F', green: '#3B991E' };
+      face.prisms.forEach(prism => {
+        const px = prism.x * cellSize + cellSize / 2;
+        const py = prism.y * cellSize + cellSize / 2;
+        const size = cellSize * 0.4;
+        
+        ctx.strokeStyle = colorCodes[prism.color];
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (prism.direction === '\\') {
+          ctx.moveTo(px - size, py - size);
+          ctx.lineTo(px + size, py + size);
+        } else {
+          ctx.moveTo(px - size, py + size);
+          ctx.lineTo(px + size, py - size);
+        }
+        ctx.stroke();
+      });
+    }
+    
+    // 绘制目标
+    if (face.targets) {
+      const colorCodes = { red: '#DF2822', yellow: '#EFC71E', blue: '#3E577F', green: '#3B991E' };
+      face.targets.forEach(target => {
+        const px = target.x * cellSize + cellSize / 2;
+        const py = target.y * cellSize + cellSize / 2;
+        const size = 8;
+        
+        // 设置颜色
+        if (target.color === 'rainbow') {
+          const gradient = ctx.createConicGradient(0, px, py);
+          gradient.addColorStop(0, colorCodes.red);
+          gradient.addColorStop(0.25, colorCodes.yellow);
+          gradient.addColorStop(0.5, colorCodes.green);
+          gradient.addColorStop(0.75, colorCodes.blue);
+          gradient.addColorStop(1, colorCodes.red);
+          ctx.fillStyle = gradient;
+        } else {
+          ctx.fillStyle = colorCodes[target.color];
+        }
+        
+        // 绘制形状
+        ctx.beginPath();
+        switch (target.shape) {
+          case 'circle':
+            ctx.arc(px, py, size, 0, Math.PI * 2);
+            break;
+          case 'triangle':
+            ctx.moveTo(px, py - size);
+            ctx.lineTo(px + size * 0.866, py + size * 0.5);
+            ctx.lineTo(px - size * 0.866, py + size * 0.5);
+            ctx.closePath();
+            break;
+          case 'square':
+            ctx.rect(px - size * 0.7, py - size * 0.7, size * 1.4, size * 1.4);
+            break;
+          case 'hexagon':
+            for (let i = 0; i < 6; i++) {
+              const angle = (Math.PI / 3) * i;
+              const x = px + size * Math.cos(angle);
+              const y = py + size * Math.sin(angle);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+        }
+        ctx.fill();
+      });
+    }
   }
   
   confirmBoardSelection() {
@@ -421,6 +494,10 @@ class QuickSolveApp {
   startRobotPhase() {
     this.phase = 'robot';
     this.settingRobotColor = 'red';
+    
+    // 创建Board实例以便显示完整地图
+    this.board = new Board(this.config, this.smallBoards.map(data => new SmallBoard(data)));
+    this.boardRenderer = null; // 重置renderer，让renderMainBoard重新创建
     
     document.getElementById('currentPhase').textContent = '设置棋子';
     document.getElementById('configPhase').classList.remove('active');
@@ -468,8 +545,7 @@ class QuickSolveApp {
   startTargetPhase() {
     this.phase = 'target';
     
-    // 创建Game实例
-    this.board = new Board(this.config, this.smallBoards.map(data => new SmallBoard(data)));
+    // 创建Game实例（Board已在startRobotPhase创建）
     this.game = new Game({
       boardConfig: this.config,
       robotPositions: this.robotPositions
