@@ -149,11 +149,11 @@ export class PathFinder {
             const newSteps = current.steps + 1;
             
             if (this.debug) {
-              console.log(`[BFS] 找到路径！步数:${newSteps}, 目标棋子:${robot.color}从(${robot.x},${robot.y})→(${moveResult.finalX},${moveResult.finalY})`);
+              console.log(`[BFS] 找到路径！步数:${newSteps}, 移动棋子:${robot.color}从(${robot.x},${robot.y})→(${moveResult.finalX},${moveResult.finalY})`);
+              console.log(`[BFS] 目标棋子${targetRobot.color}到达(${movedRobot.x},${movedRobot.y})`);
             }
             
-            // 游戏规则：不允许1步直达（除非已经在相邻位置需要多步到达）
-            // 这里我们简单地要求至少2步
+            // 游戏规则：不允许1步直达
             if (newSteps < 2) {
               // 1步就到了，不符合规则，继续搜索
               if (this.debug) {

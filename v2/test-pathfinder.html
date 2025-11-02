@@ -494,34 +494,34 @@
     // 测试8: 分光镜折射（异色）
     test('分光镜折射 - 异色棋子', () => {
       const { board } = createPrismTestBoard();
-      const robots = [
-        new Robot('red', 4, 0), // 红色棋子，调整位置使其能遇到旋转后的分光镜
-        new Robot('yellow', 8, 0),
-        new Robot('blue', 0, 8),
-        new Robot('green', 8, 8)
-      ];
       
-      // 小棋盘分光镜原始位置(3,3)，旋转180度后变成(4,4)
-      // 检查分光镜实际位置
-      let prismFound = null;
+      // 找到分光镜位置
+      let prismPos = null;
       for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 8; x++) {
           const cell = board.getCell(x, y);
           if (cell && cell.hasPrism()) {
             console.log(`Found prism at (${x},${y}):`, cell.prism);
-            prismFound = {x, y, prism: cell.prism};
+            prismPos = {x, y, prism: cell.prism};
           }
         }
       }
       
-      if (!prismFound) {
+      if (!prismPos) {
         throw new Error('No prism found in board!');
       }
       
-      // 红色棋子从(4,0)向下移动，会在(4,4)遇到分光镜并被折射
+      const robots = [
+        new Robot('red', prismPos.x, 0), // 红色棋子在分光镜正上方
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
+      ];
+      
+      // 红色棋子从分光镜正上方向下移动，会在分光镜处被折射
       const pathFinder = new PathFinder(board, robots);
       const result = pathFinder.simulateMove(
-        { color: 'red', x: 4, y: 0 },
+        { color: 'red', x: prismPos.x, y: 0 },
         'down',
         robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
       );
@@ -536,7 +536,7 @@
       
       return {
         result,
-        message: `红色棋子被黄色分光镜折射，${result.segments.length}个移动段，分光镜在(${prismFound.x},${prismFound.y})`
+        message: `红色棋子被黄色分光镜折射，${result.segments.length}个移动段，分光镜在(${prismPos.x},${prismPos.y})`
       };
     });
     
