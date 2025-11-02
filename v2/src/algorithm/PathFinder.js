@@ -184,17 +184,27 @@ export class PathFinder {
     let maxSteps = 100; // 最大移动步数
     let stepCount = 0;
     
+    // 首次移动必须发生
+    let firstMove = true;
+    
     while (stepCount < maxSteps) {
       const segmentStart = { x, y, direction: currentDir };
       
-      // 沿当前方向移动，直到遇到障碍或分光镜
+      // 沿当前方向移动，直到遇到障碍
       const moveResult = this.moveInDirection(x, y, currentDir, allRobots);
       
       if (!moveResult.moved) {
         // 无法移动
-        break;
+        if (firstMove) {
+          // 第一次移动就无法移动，返回未移动
+          break;
+        } else {
+          // 折射后无法移动，停在当前位置
+          break;
+        }
       }
       
+      firstMove = false;
       x = moveResult.x;
       y = moveResult.y;
       

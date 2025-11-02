@@ -486,6 +486,16 @@
         new Robot('green', 8, 8)
       ];
       
+      // 检查分光镜位置
+      const prismCell = board.getCell(3, 3);
+      console.log('Cell at (3,3):', prismCell);
+      if (prismCell) {
+        console.log('Has prism:', prismCell.hasPrism());
+        if (prismCell.hasPrism()) {
+          console.log('Prism:', prismCell.prism);
+        }
+      }
+      
       // 分光镜在(3,3)，颜色是yellow，方向是\
       // 红色棋子从(0,3)向右移动，会被折射
       const pathFinder = new PathFinder(board, robots);
@@ -495,9 +505,13 @@
         robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
       );
       
+      console.log('Refraction test result:', result);
+      
       // 红色遇到黄色分光镜\：right -> down
       if (!result.moved) throw new Error('应该能够移动');
-      if (result.segments.length < 2) throw new Error('应该有多个移动段（折射）');
+      if (result.segments.length < 2) {
+        throw new Error(`应该有多个移动段（折射），实际${result.segments.length}段: ${JSON.stringify(result.segments)}`);
+      }
       
       return {
         result,
