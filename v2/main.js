@@ -106,11 +106,17 @@ class RicochetRobotsApp {
       solveBtn: document.getElementById('solveBtn'),
       resetBtn: document.getElementById('resetBtn'),
       statusMessage: document.getElementById('statusMessage'),
-      canvas: document.getElementById('gameBoard')
+      canvas: document.getElementById('gameBoard'),
+      solutionPanel: document.getElementById('solutionPanel'),
+      simpleSolution: document.getElementById('simpleSolution'),
+      detailedSolution: document.getElementById('detailedSolution')
     };
     
     // 初始化canvas
     this.initCanvas();
+    
+    // 绑定标签页切换
+    this.bindSolutionTabs();
   }
   
   initCanvas() {
@@ -125,6 +131,25 @@ class RicochetRobotsApp {
     this.elements.randomGameBtn.addEventListener('click', () => this.loadRandomGame());
     this.elements.solveBtn.addEventListener('click', () => this.solveForTarget());
     this.elements.resetBtn.addEventListener('click', () => this.resetGame());
+  }
+  
+  bindSolutionTabs() {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        
+        // 更新按钮状态
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        // 更新内容显示
+        document.querySelectorAll('.solution-tab-content').forEach(content => {
+          content.classList.remove('active');
+        });
+        document.getElementById(tab === 'simple' ? 'simpleSolution' : 'detailedSolution')
+          .classList.add('active');
+      });
+    });
   }
   
   loadGame() {
@@ -327,6 +352,9 @@ class RicochetRobotsApp {
         'success'
       );
       
+      // 显示解决方案
+      this.displaySolution(bestSolution);
+      
       // 执行轮次
       this.game.executeRound(
         this.selectedTarget.id,
@@ -350,6 +378,94 @@ class RicochetRobotsApp {
     }
     
     this.elements.solveBtn.disabled = false;
+  }
+  
+  
+  displaySolution(solution) {
+    const { robot, result } = solution;
+    const path = result.path;
+    
+    // 显示解决方案面板
+    this.elements.solutionPanel.style.display = 'block';
+    
+    // 生成简洁版（箭头列表）
+    this.displaySimpleSolution(robot, path);
+    
+    // 生成完整版（详细步骤）
+    this.displayDetailedSolution(robot, path);
+  }
+  
+  displaySimpleSolution(robot, path) {
+    const directionArrows = {
+      'up': '↑',
+      'down': '↓',
+      'left': '←',
+      'right': '→'
+    };
+    
+    const html = `
+      <div class="solution-summary">
+        <strong>${robot.color}棋子</strong> - 共 ${path.length} 步
+      </div>
+      <div class="solution-simple">
+        ${path.map((move, index) => `
+          <div class="arrow-step ${robot.color}">
+            <span>步骤${index + 1}</span>
+            <span>${directionArrows[move.direction] || '?'}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    
+    this.elements.simpleSolution.innerHTML = html;
+  }
+  
+  displayDetailedSolution(robot, path) {
+    const directionNames = {
+      'up': '向上',
+      'down': '向下',
+      'left': '向左',
+      'right': '向右'
+    };
+    
+    const directionArrows = {
+      'up': '↑',
+      'down': '↓',
+      'left': '←',
+      'right': '→'
+    };
+    
+    const html = `
+      <div class="solution-summary">
+        <strong>${robot.color}棋子</strong> 的完整移动路径
+      </div>
+      <div class="solution-detailed">
+        ${path.map((move, index) => {
+          const segments = move.segments || [];
+          const segmentsInfo = segments.length > 0 
+            ? segments.map(seg => 
+                `(${seg.from.x},${seg.from.y}) → (${seg.to.x},${seg.to.y})`
+              ).join(' → ')
+            : `(${move.from.x},${move.from.y}) → (${move.to.x},${move.to.y})`;
+          
+          return `
+            <div class="step-item">
+              <div class="step-header">
+                步骤 ${index + 1}: ${directionNames[move.direction]} ${directionArrows[move.direction]}
+              </div>
+              <div class="step-info">
+                起点: (${move.from.x}, ${move.from.y})<br>
+                终点: (${move.to.x}, ${move.to.y})
+                ${segments.length > 1 ? `<br>路径: ${segmentsInfo}` : ''}
+                ${segments.length > 1 ? '<br><em>（遇到分光镜折射）</em>' : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+    
+    this.elements.detailedSolution.innerHTML = html;
   }
   
   updateStats(state) {

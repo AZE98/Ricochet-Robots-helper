@@ -264,6 +264,113 @@
       overflow-y: auto;
     }
     
+    /* 解决方案样式 */
+    .solution-tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 15px;
+      border-bottom: 2px solid #e9ecef;
+    }
+    
+    .tab-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      font-size: 14px;
+      color: #6c757d;
+      transition: all 0.2s;
+    }
+    
+    .tab-btn:hover {
+      color: #495057;
+    }
+    
+    .tab-btn.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+      font-weight: 600;
+    }
+    
+    .solution-content {
+      position: relative;
+    }
+    
+    .solution-tab-content {
+      display: none;
+    }
+    
+    .solution-tab-content.active {
+      display: block;
+    }
+    
+    .solution-simple {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    
+    .arrow-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 16px;
+      font-weight: 600;
+      color: white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .arrow-step.red { background: #DF2822; }
+    .arrow-step.yellow { background: #EFC71E; }
+    .arrow-step.blue { background: #3E577F; }
+    .arrow-step.green { background: #3B991E; }
+    
+    .solution-detailed {
+      background: #f8f9fa;
+      border-radius: 4px;
+      padding: 10px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .step-item {
+      background: white;
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      border-left: 4px solid #667eea;
+      font-size: 13px;
+    }
+    
+    .step-header {
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #495057;
+    }
+    
+    .step-info {
+      color: #6c757d;
+      font-size: 12px;
+    }
+    
+    .solution-summary {
+      background: #e7f3ff;
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      font-size: 14px;
+      color: #495057;
+    }
+    
+    .history-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
     .history-item {
       background: white;
       padding: 12px;
@@ -422,6 +529,24 @@
             <button class="btn btn-secondary" id="resetBtn" disabled>
               🔄 重置游戏
             </button>
+          </div>
+        </div>
+        
+        <div class="panel" id="solutionPanel" style="display: none;">
+          <h2>✅ 解决方案</h2>
+          
+          <div class="solution-tabs">
+            <button class="tab-btn active" data-tab="simple">简洁版</button>
+            <button class="tab-btn" data-tab="detailed">完整版</button>
+          </div>
+          
+          <div class="solution-content">
+            <div class="solution-tab-content active" id="simpleSolution">
+              <!-- 简洁版：箭头列表 -->
+            </div>
+            <div class="solution-tab-content" id="detailedSolution">
+              <!-- 完整版：详细步骤 -->
+            </div>
           </div>
         </div>
         
