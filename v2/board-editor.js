@@ -427,13 +427,25 @@ class BoardEditor {
   updateDisplay() {
     const face = this.boardData.faces[this.currentFace];
     
-    // 清除所有格子的内容
+    console.log('[updateDisplay] 更新显示');
+    
+    // 清除所有格子的内容，但保留边缘元素和坐标
     document.querySelectorAll('.grid-cell').forEach(cell => {
-      // 保留坐标和gap类
+      // 保留边缘元素和坐标
+      const edges = Array.from(cell.querySelectorAll('.cell-edge'));
       const coord = cell.querySelector('.cell-coord');
       const isGap = cell.classList.contains('gap');
+      
+      // 清空
       cell.innerHTML = '';
+      
+      // 恢复边缘元素
+      edges.forEach(edge => cell.appendChild(edge));
+      
+      // 恢复坐标
       if (coord) cell.appendChild(coord);
+      
+      // 恢复gap类
       if (isGap) cell.classList.add('gap');
     });
     
