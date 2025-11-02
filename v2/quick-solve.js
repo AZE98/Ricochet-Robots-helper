@@ -9,6 +9,7 @@ import { Board } from './src/core/Board.js';
 import { Game } from './src/core/Game.js';
 import { PathFinder } from './src/algorithm/PathFinder.js';
 import { Robot } from './src/core/Robot.js';
+import { Rotator } from './src/utils/Rotator.js';
 
 class QuickSolveApp {
   constructor() {
@@ -49,6 +50,10 @@ class QuickSolveApp {
     
     window.addEventListener('resize', () => {
       this.calculateCanvasSize();
+      // 如果已有Board，需要重新创建BoardRenderer以适应新尺寸
+      if (this.board) {
+        this.boardRenderer = null;
+      }
       this.renderMainBoard();
     });
     
@@ -179,17 +184,25 @@ class QuickSolveApp {
     const canvas = e.target;
     const rect = canvas.getBoundingClientRect();
     
+    // 获取点击位置相对于canvas显示区域的坐标
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
     
-    const scaleX = this.canvasSize / rect.width;
-    const scaleY = this.canvasSize / rect.height;
+    // 计算缩放比例：canvas内部分辨率 / 显示大小
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
     
+    // 转换为canvas内部坐标
     const canvasX = clickX * scaleX;
     const canvasY = clickY * scaleY;
     
-    const x = Math.floor(canvasX / this.cellSize);
-    const y = Math.floor(canvasY / this.cellSize);
+    // 计算格子坐标（使用canvas.width而不是this.canvasSize）
+    const cellSize = canvas.width / 16;
+    const x = Math.floor(canvasX / cellSize);
+    const y = Math.floor(canvasY / cellSize);
+    
+    // 边界检查
+    if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
     
     if (this.phase === 'config') {
       this.handleConfigClick(x, y);
@@ -352,6 +365,21 @@ class QuickSolveApp {
     
     const face = boardData.faces[faceId];
     
+    // 应用旋转变换坐标的辅助函数
+    const rotateCoord = (x, y) => {
+      return Rotator.rotateCoordinate(x, y, rotation, 8);
+    };
+    
+    // 旋转墙壁方向
+    const rotateSide = (side) => {
+      return Rotator.rotateWallSide(side, rotation);
+    };
+    
+    // 旋转棱镜方向
+    const rotatePrismDirection = (direction) => {
+      return Rotator.rotatePrismDirection(direction, rotation);
+    };
+    
     // 绘制网格
     ctx.strokeStyle = '#e9ecef';
     ctx.lineWidth = 0.5;
@@ -366,29 +394,31 @@ class QuickSolveApp {
       ctx.stroke();
     }
     
-    // 绘制墙壁
+    // 绘制墙壁（应用旋转）
     if (face.walls) {
       ctx.strokeStyle = '#42311B';
       ctx.lineWidth = 2;
       face.walls.forEach(wall => {
+        const rotated = rotateCoord(wall.x, wall.y);
         wall.sides.forEach(side => {
+          const rotatedSide = rotateSide(side);
           let x1, y1, x2, y2;
-          switch(side) {
+          switch(rotatedSide) {
             case 'top':
-              x1 = wall.x * cellSize; y1 = wall.y * cellSize;
-              x2 = (wall.x + 1) * cellSize; y2 = wall.y * cellSize;
+              x1 = rotated.x * cellSize; y1 = rotated.y * cellSize;
+              x2 = (rotated.x + 1) * cellSize; y2 = rotated.y * cellSize;
               break;
             case 'right':
-              x1 = (wall.x + 1) * cellSize; y1 = wall.y * cellSize;
-              x2 = (wall.x + 1) * cellSize; y2 = (wall.y + 1) * cellSize;
+              x1 = (rotated.x + 1) * cellSize; y1 = rotated.y * cellSize;
+              x2 = (rotated.x + 1) * cellSize; y2 = (rotated.y + 1) * cellSize;
               break;
             case 'bottom':
-              x1 = wall.x * cellSize; y1 = (wall.y + 1) * cellSize;
-              x2 = (wall.x + 1) * cellSize; y2 = (wall.y + 1) * cellSize;
+              x1 = rotated.x * cellSize; y1 = (rotated.y + 1) * cellSize;
+              x2 = (rotated.x + 1) * cellSize; y2 = (rotated.y + 1) * cellSize;
               break;
             case 'left':
-              x1 = wall.x * cellSize; y1 = wall.y * cellSize;
-              x2 = wall.x * cellSize; y2 = (wall.y + 1) * cellSize;
+              x1 = rotated.x * cellSize; y1 = rotated.y * cellSize;
+              x2 = rotated.x * cellSize; y2 = (rotated.y + 1) * cellSize;
               break;
           }
           ctx.beginPath();
@@ -399,19 +429,22 @@ class QuickSolveApp {
       });
     }
     
-    // 绘制棱镜
+    // 绘制棱镜（应用旋转）
     if (face.prisms) {
       const colorCodes = { red: '#DF2822', yellow: '#EFC71E', blue: '#3E577F', green: '#3B991E' };
       face.prisms.forEach(prism => {
-        const px = prism.x * cellSize + cellSize / 2;
-        const py = prism.y * cellSize + cellSize / 2;
+        const rotated = rotateCoord(prism.x, prism.y);
+        const rotatedDirection = rotatePrismDirection(prism.direction);
+        
+        const px = rotated.x * cellSize + cellSize / 2;
+        const py = rotated.y * cellSize + cellSize / 2;
         const size = cellSize * 0.4;
         
         ctx.strokeStyle = colorCodes[prism.color];
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        if (prism.direction === '\\') {
+        if (rotatedDirection === '\\') {
           ctx.moveTo(px - size, py - size);
           ctx.lineTo(px + size, py + size);
         } else {
@@ -422,12 +455,14 @@ class QuickSolveApp {
       });
     }
     
-    // 绘制目标
+    // 绘制目标（应用旋转）
     if (face.targets) {
       const colorCodes = { red: '#DF2822', yellow: '#EFC71E', blue: '#3E577F', green: '#3B991E' };
       face.targets.forEach(target => {
-        const px = target.x * cellSize + cellSize / 2;
-        const py = target.y * cellSize + cellSize / 2;
+        const rotated = rotateCoord(target.x, target.y);
+        
+        const px = rotated.x * cellSize + cellSize / 2;
+        const py = rotated.y * cellSize + cellSize / 2;
         const size = 8;
         
         // 设置颜色
