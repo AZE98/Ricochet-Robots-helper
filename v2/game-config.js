@@ -483,7 +483,7 @@ class GameConfigurator {
       });
     }
     
-    // 绘制终点（简化版）
+    // 绘制终点（显示实际形状）
     if (face.targets) {
       const colors = {
         red: '#DF2822',
@@ -497,10 +497,49 @@ class GameConfigurator {
         const y = (offsetY + target.y) * cellSize + cellSize / 2;
         const radius = cellSize / 5;
         
-        ctx.fillStyle = target.color === 'rainbow' ? '#999' : colors[target.color];
+        ctx.save();
+        
+        if (target.color === 'rainbow') {
+          // 彩虹渐变
+          const gradient = ctx.createConicGradient(0, x, y);
+          gradient.addColorStop(0, colors.red);
+          gradient.addColorStop(0.25, colors.yellow);
+          gradient.addColorStop(0.5, colors.green);
+          gradient.addColorStop(0.75, colors.blue);
+          gradient.addColorStop(1, colors.red);
+          ctx.fillStyle = gradient;
+        } else {
+          ctx.fillStyle = colors[target.color];
+        }
+        
         ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        switch(target.shape) {
+          case 'circle':
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            break;
+          case 'square':
+            ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
+            break;
+          case 'triangle':
+            ctx.moveTo(x, y - radius);
+            ctx.lineTo(x + radius, y + radius);
+            ctx.lineTo(x - radius, y + radius);
+            ctx.closePath();
+            break;
+          case 'hexagon':
+            for (let i = 0; i < 6; i++) {
+              const angle = (Math.PI / 3) * i - Math.PI / 2;
+              const px = x + radius * Math.cos(angle);
+              const py = y + radius * Math.sin(angle);
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            break;
+        }
         ctx.fill();
+        
+        ctx.restore();
       });
     }
   }
@@ -958,7 +997,7 @@ class GameConfigurator {
       });
     }
     
-    // 绘制终点（简化）
+    // 绘制终点（显示实际形状）
     if (face.targets) {
       const colors = {
         red: '#DF2822',
@@ -972,10 +1011,49 @@ class GameConfigurator {
         const y = target.y * cellSize + cellSize / 2;
         const radius = cellSize / 4;
         
-        ctx.fillStyle = target.color === 'rainbow' ? '#999' : colors[target.color];
+        ctx.save();
+        
+        if (target.color === 'rainbow') {
+          // 彩虹渐变
+          const gradient = ctx.createConicGradient(0, x, y);
+          gradient.addColorStop(0, colors.red);
+          gradient.addColorStop(0.25, colors.yellow);
+          gradient.addColorStop(0.5, colors.green);
+          gradient.addColorStop(0.75, colors.blue);
+          gradient.addColorStop(1, colors.red);
+          ctx.fillStyle = gradient;
+        } else {
+          ctx.fillStyle = colors[target.color];
+        }
+        
         ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        switch(target.shape) {
+          case 'circle':
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            break;
+          case 'square':
+            ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
+            break;
+          case 'triangle':
+            ctx.moveTo(x, y - radius);
+            ctx.lineTo(x + radius, y + radius);
+            ctx.lineTo(x - radius, y + radius);
+            ctx.closePath();
+            break;
+          case 'hexagon':
+            for (let i = 0; i < 6; i++) {
+              const angle = (Math.PI / 3) * i - Math.PI / 2;
+              const px = x + radius * Math.cos(angle);
+              const py = y + radius * Math.sin(angle);
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            break;
+        }
         ctx.fill();
+        
+        ctx.restore();
       });
     }
     

@@ -359,8 +359,18 @@ export class BoardRenderer {
     const py = this.padding + y * this.cellSize + this.cellSize / 2;
     const size = 12;
     
-    this.ctx.fillStyle = target.color === 'rainbow' ? 
-      '#9C27B0' : this.colors.target[target.color];
+    // 填充颜色（彩虹色使用圆锥渐变）
+    if (target.color === 'rainbow') {
+      const gradient = this.ctx.createConicGradient(0, px, py);
+      gradient.addColorStop(0, this.colors.target.red);
+      gradient.addColorStop(0.25, this.colors.target.yellow);
+      gradient.addColorStop(0.5, this.colors.target.green);
+      gradient.addColorStop(0.75, this.colors.target.blue);
+      gradient.addColorStop(1, this.colors.target.red);
+      this.ctx.fillStyle = gradient;
+    } else {
+      this.ctx.fillStyle = this.colors.target[target.color];
+    }
     
     this.ctx.beginPath();
     
@@ -396,13 +406,6 @@ export class BoardRenderer {
     }
     
     this.ctx.fill();
-    
-    // 彩色终点额外渲染
-    if (target.color === 'rainbow') {
-      this.ctx.strokeStyle = '#FFC107';
-      this.ctx.lineWidth = 2;
-      this.ctx.stroke();
-    }
   }
   
   /**
