@@ -408,10 +408,9 @@ class RicochetRobotsApp {
         <strong>${robot.color}棋子</strong> - 共 ${path.length} 步
       </div>
       <div class="solution-simple">
-        ${path.map((move, index) => `
-          <div class="arrow-step ${robot.color}">
-            <span>步骤${index + 1}</span>
-            <span>${directionArrows[move.direction] || '?'}</span>
+        ${path.map((move) => `
+          <div class="arrow-step ${move.robotColor}">
+            ${directionArrows[move.direction] || '?'}
           </div>
         `).join('')}
       </div>
@@ -435,9 +434,16 @@ class RicochetRobotsApp {
       'right': '→'
     };
     
+    const colorNames = {
+      'red': '红色',
+      'yellow': '黄色',
+      'blue': '蓝色',
+      'green': '绿色'
+    };
+    
     const html = `
       <div class="solution-summary">
-        <strong>${robot.color}棋子</strong> 的完整移动路径
+        完整移动路径
       </div>
       <div class="solution-detailed">
         ${path.map((move, index) => {
@@ -451,7 +457,7 @@ class RicochetRobotsApp {
           return `
             <div class="step-item">
               <div class="step-header">
-                步骤 ${index + 1}: ${directionNames[move.direction]} ${directionArrows[move.direction]}
+                步骤 ${index + 1}: <strong>${colorNames[move.robotColor]}棋子</strong> ${directionNames[move.direction]} ${directionArrows[move.direction]}
               </div>
               <div class="step-info">
                 起点: (${move.from.x}, ${move.from.y})<br>
