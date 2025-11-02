@@ -1,6 +1,6 @@
 /**
  * 交互式游戏配置器
- * 点击四个区域选择小棋盘，然后设置棋子位置
+ * 点击四个区域选择小棋盘，然后在主棋盘上设置棋子位置
  */
 
 import { Encoder } from './src/utils/Encoder.js';
@@ -19,8 +19,10 @@ class InteractiveGameConfigurator {
     this.currentPosition = null; // 当前正在配置的位置
     this.selectedColor = null;
     this.selectedBoardData = null;
+    this.settingRobotColor = null; // 当前正在设置的棋子颜色
     
-    this.cellSize = 40;
+    this.board = null; // Board实例
+    this.boardRenderer = null;
     
     this.init();
   }
@@ -31,13 +33,52 @@ class InteractiveGameConfigurator {
     // 加载所有小棋盘
     await this.loadSmallBoards();
     
+    // 计算并设置canvas大小
+    this.calculateCanvasSize();
+    
     // 初始化UI
     this.initUI();
     
     // 绘制初始棋盘
     this.renderMainBoard();
     
+    // 监听窗口大小变化
+    window.addEventListener('resize', () => {
+      this.calculateCanvasSize();
+      this.renderMainBoard();
+    });
+    
     console.log('[Configurator] 初始化完成');
+  }
+  
+  calculateCanvasSize() {
+    const mainLayout = document.querySelector('.main-layout');
+    if (!mainLayout) return;
+    
+    const rect = mainLayout.getBoundingClientRect();
+    const availableWidth = rect.width - 40; // 减去padding
+    const availableHeight = rect.height - 40;
+    
+    // 计算最大可用尺寸
+    let maxSize = Math.min(availableWidth, availableHeight);
+    
+    // 移动端特殊处理
+    if (window.innerWidth <= 768) {
+      maxSize = Math.min(window.innerWidth - 30, window.innerHeight * 0.6);
+    }
+    
+    // 确保是40的倍数（16格）
+    this.cellSize = Math.floor(maxSize / 16);
+    this.canvasSize = this.cellSize * 16;
+    
+    console.log('[Configurator] Canvas尺寸:', this.canvasSize, 'Cell:', this.cellSize);
+    
+    // 设置canvas大小
+    const canvas = document.getElementById('mainBoard');
+    if (canvas) {
+      canvas.width = this.canvasSize;
+      canvas.height = this.canvasSize;
+    }
   }
   
   async loadSmallBoards() {
@@ -78,17 +119,9 @@ class InteractiveGameConfigurator {
       this.closeModal('boardModal');
     });
     
-    document.getElementById('closeRobotModal').addEventListener('click', () => {
-      this.closeModal('robotModal');
-    });
-    
     // 确认按钮
     document.getElementById('confirmBoardBtn').addEventListener('click', () => {
       this.confirmBoardSelection();
-    });
-    
-    document.getElementById('confirmRobotBtn').addEventListener('click', () => {
-      this.confirmRobotPosition();
     });
     
     // 结果面板按钮
@@ -111,10 +144,20 @@ class InteractiveGameConfigurator {
   handleMainBoardClick(e) {
     const canvas = e.target;
     const rect = canvas.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / this.cellSize);
-    const y = Math.floor((e.clientY - rect.top) / this.cellSize);
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
     
-    console.log('[Configurator] 点击位置:', x, y);
+    // 转换为格子坐标（格子中心）
+    const x = Math.floor(clickX / this.cellSize);
+    const y = Math.floor(clickY / this.cellSize);
+    
+    console.log('[Configurator] 点击格子:', x, y);
+    
+    // 如果正在设置棋子
+    if (this.settingRobotColor) {
+      this.setRobotPosition(x, y);
+      return;
+    }
     
     // 判断点击的是哪个区域
     let position = null;
@@ -127,9 +170,39 @@ class InteractiveGameConfigurator {
     
     // 如果还在选择棋盘阶段
     if (this.currentStep < 4) {
-      // 如果该位置已配置，可以重新选择
       this.currentPosition = position;
       this.showColorSelection();
+    }
+  }
+  
+  setRobotPosition(x, y) {
+    // 检查是否在有效范围内
+    if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+    
+    // 检查是否在中央禁区
+    if ((x === 7 || x === 8) && (y === 7 || y === 8)) {
+      alert('中央区域不可放置棋子！');
+      return;
+    }
+    
+    // 检查是否与其他棋子重叠
+    for (const [color, pos] of Object.entries(this.robotPositions)) {
+      if (pos && pos.x === x && pos.y === y && color !== this.settingRobotColor) {
+        alert('该位置已有其他棋子！');
+        return;
+      }
+    }
+    
+    // 设置位置
+    this.robotPositions[this.settingRobotColor] = { x, y };
+    
+    // 更新UI
+    this.updateRobotList();
+    this.renderMainBoard();
+    
+    // 检查是否完成所有棋子设置
+    if (Object.values(this.robotPositions).every(pos => pos !== null)) {
+      this.generateGameCode();
     }
   }
   
@@ -441,16 +514,15 @@ class InteractiveGameConfigurator {
     if (!this.selectedBoardData) return;
     
     // 保存配置
+    const oldColor = this.config[this.currentPosition]?.color;
     this.config[this.currentPosition] = this.selectedBoardData;
     
     // 更新已使用颜色
-    if (this.config[this.currentPosition]) {
-      const oldColor = this.config[this.currentPosition].color;
-      if (oldColor) this.usedColors.delete(oldColor);
-    }
+    if (oldColor) this.usedColors.delete(oldColor);
     this.usedColors.add(this.selectedBoardData.color);
     
     // 更新进度
+    this.currentStep++;
     this.updateProgress();
     
     // 关闭模态框
@@ -469,21 +541,30 @@ class InteractiveGameConfigurator {
   }
   
   startRobotPositioning() {
-    this.currentStep = 4;
-    this.showRobotPositioning('red');
+    // 更新说明文字
+    document.getElementById('instruction').innerHTML = 
+      '<strong>设置棋子：</strong> 点击棋盘格子设置棋子起始位置';
+    
+    // 显示棋子面板
+    document.getElementById('robotPanel').classList.add('active');
+    
+    // 渲染棋子列表
+    this.updateRobotList();
+    
+    // 开始设置第一个棋子
+    this.settingRobotColor = 'red';
+    this.updateRobotList();
   }
   
-  showRobotPositioning(color) {
-    const modal = document.getElementById('robotModal');
-    const info = document.getElementById('robotInfo');
-    
+  updateRobotList() {
+    const robotList = document.getElementById('robotList');
+    const colors = ['red', 'yellow', 'blue', 'green'];
     const colorNames = {
       red: '红色',
       yellow: '黄色',
       blue: '蓝色',
       green: '绿色'
     };
-    
     const colorCodes = {
       red: '#DF2822',
       yellow: '#EFC71E',
@@ -491,128 +572,35 @@ class InteractiveGameConfigurator {
       green: '#3B991E'
     };
     
-    info.innerHTML = `
-      <span class="robot-color-badge" style="background: ${colorCodes[color]}"></span>
-      <strong>请点击棋盘选择${colorNames[color]}棋子的起始位置</strong>
-    `;
-    
-    this.selectedColor = color;
-    
-    // 渲染完整棋盘
-    this.renderRobotPositionBoard();
-    
-    // 绑定点击事件
-    const canvas = document.getElementById('robotPositionCanvas');
-    canvas.onclick = (e) => this.handleRobotPositionClick(e);
-    
-    modal.classList.add('active');
+    robotList.innerHTML = colors.map(color => {
+      const pos = this.robotPositions[color];
+      const isActive = this.settingRobotColor === color;
+      const isCompleted = pos !== null;
+      const isDisabled = !isActive && !isCompleted && this.settingRobotColor !== null;
+      
+      let classes = 'robot-item';
+      if (isActive) classes += ' active';
+      if (isCompleted) classes += ' completed';
+      if (isDisabled) classes += ' disabled';
+      
+      return `
+        <div class="${classes}" onclick="configurator.selectRobotToSet('${color}')">
+          <span class="robot-color-badge" style="background: ${colorCodes[color]}"></span>
+          <div style="flex: 1;">
+            <strong>${colorNames[color]}</strong>
+            ${pos ? `<div style="font-size: 12px; color: #6c757d;">(${pos.x}, ${pos.y})</div>` : 
+                    isActive ? '<div style="font-size: 12px; color: #667eea;">点击棋盘设置</div>' : ''}
+          </div>
+          ${isCompleted ? '<span style="color: #28a745;">✓</span>' : ''}
+        </div>
+      `;
+    }).join('');
   }
   
-  renderRobotPositionBoard() {
-    const canvas = document.getElementById('robotPositionCanvas');
-    const ctx = canvas.getContext('2d');
-    const cellSize = 40;
-    
-    // 清空
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    // 使用 BoardRenderer 渲染完整棋盘
-    try {
-      // 创建临时Board对象
-      const board = new Board(this.config, this.smallBoards.map(data => new SmallBoard(data)));
-      
-      // 创建临时渲染器
-      const tempRenderer = new BoardRenderer(canvas, board);
-      
-      // 渲染棋盘（不包含棋子）
-      tempRenderer.render([], { showCoordinates: false });
-      
-      // 绘制已设置的棋子
-      const colors = {
-        red: '#DF2822',
-        yellow: '#EFC71E',
-        blue: '#3E577F',
-        green: '#3B991E'
-      };
-      
-      Object.entries(this.robotPositions).forEach(([color, pos]) => {
-        if (pos) {
-          const x = pos.x * cellSize + cellSize / 2;
-          const y = pos.y * cellSize + cellSize / 2;
-          
-          ctx.fillStyle = colors[color];
-          ctx.beginPath();
-          ctx.arc(x, y, 14, 0, Math.PI * 2);
-          ctx.fill();
-          
-          ctx.fillStyle = 'white';
-          ctx.font = 'bold 12px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(color[0].toUpperCase(), x, y);
-        }
-      });
-      
-    } catch (error) {
-      console.error('[Configurator] 渲染棋盘失败:', error);
-    }
-  }
-  
-  handleRobotPositionClick(e) {
-    const canvas = e.target;
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / this.cellSize);
-    const y = Math.floor((e.clientY - rect.top) / this.cellSize);
-    
-    // 检查是否在有效范围内
-    if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
-    
-    // 检查是否在中央禁区
-    if ((x === 7 || x === 8) && (y === 7 || y === 8)) {
-      alert('中央区域不可放置棋子！');
-      return;
-    }
-    
-    // 检查是否与其他棋子重叠
-    for (const [color, pos] of Object.entries(this.robotPositions)) {
-      if (pos && pos.x === x && pos.y === y && color !== this.selectedColor) {
-        alert('该位置已有其他棋子！');
-        return;
-      }
-    }
-    
-    // 设置位置
-    this.robotPositions[this.selectedColor] = { x, y };
-    
-    // 重新渲染
-    this.renderRobotPositionBoard();
-    
-    // 启用确认按钮
-    document.getElementById('confirmRobotBtn').disabled = false;
-  }
-  
-  confirmRobotPosition() {
-    if (!this.robotPositions[this.selectedColor]) return;
-    
-    // 更新进度
-    this.currentStep++;
-    this.updateProgress();
-    
-    // 关闭模态框
-    this.closeModal('robotModal');
-    
-    // 继续下一个棋子
-    const colors = ['red', 'yellow', 'blue', 'green'];
-    const currentIndex = colors.indexOf(this.selectedColor);
-    
-    if (currentIndex < 3) {
-      setTimeout(() => {
-        this.showRobotPositioning(colors[currentIndex + 1]);
-      }, 300);
-    } else {
-      // 全部完成
-      this.generateGameCode();
-    }
+  selectRobotToSet(color) {
+    if (this.settingRobotColor === null) return; // 还没开始设置棋子
+    this.settingRobotColor = color;
+    this.updateRobotList();
   }
   
   generateGameCode() {
@@ -626,6 +614,13 @@ class InteractiveGameConfigurator {
       // 显示结果
       document.getElementById('gameCode').textContent = gameCode;
       document.getElementById('resultPanel').style.display = 'block';
+      
+      // 隐藏棋子列表
+      document.getElementById('robotList').style.display = 'none';
+      
+      // 更新说明
+      document.getElementById('instruction').innerHTML = 
+        '<strong>✅ 配置完成！</strong> 可以开始游戏了';
       
       // 更新进度（全部完成）
       document.querySelectorAll('.progress-step').forEach(step => {
@@ -647,6 +642,33 @@ class InteractiveGameConfigurator {
     // 清空
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     
+    // 如果已配置完所有棋盘，使用BoardRenderer渲染
+    if (this.config.every(c => c !== null)) {
+      try {
+        // 创建Board实例
+        this.board = new Board(this.config, this.smallBoards.map(data => new SmallBoard(data)));
+        
+        // 创建渲染器
+        this.boardRenderer = new BoardRenderer(canvas, this.board);
+        
+        // 创建临时棋子数组用于渲染
+        const robots = [];
+        Object.entries(this.robotPositions).forEach(([color, pos]) => {
+          if (pos) {
+            robots.push({ color, x: pos.x, y: pos.y });
+          }
+        });
+        
+        // 渲染
+        this.boardRenderer.render(robots, { showCoordinates: false });
+        
+        return;
+      } catch (error) {
+        console.error('[Configurator] 渲染完整棋盘失败:', error);
+      }
+    }
+    
+    // 否则绘制简单的选择界面
     // 背景
     ctx.fillStyle = '#FFFCF6';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -721,17 +743,17 @@ class InteractiveGameConfigurator {
         
         // 绘制文字
         ctx.fillStyle = colorCodes[this.config[index].color];
-        ctx.font = 'bold 16px sans-serif';
+        ctx.font = `bold ${Math.max(12, cellSize / 3)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const centerX = (pos.x + pos.w / 2) * cellSize;
         const centerY = (pos.y + pos.h / 2) * cellSize;
-        ctx.fillText(`棋盘 ${this.config[index].boardId}`, centerX, centerY - 10);
-        ctx.fillText(`面 ${this.config[index].faceId === 0 ? 'A' : 'B'}`, centerX, centerY + 10);
+        ctx.fillText(`棋盘 ${this.config[index].boardId}`, centerX, centerY - cellSize / 4);
+        ctx.fillText(`面 ${this.config[index].faceId === 0 ? 'A' : 'B'}`, centerX, centerY + cellSize / 4);
       } else {
         // 绘制提示
         ctx.fillStyle = '#999';
-        ctx.font = '14px sans-serif';
+        ctx.font = `${Math.max(12, cellSize / 3)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const centerX = (pos.x + pos.w / 2) * cellSize;
@@ -752,12 +774,6 @@ class InteractiveGameConfigurator {
       } else if (index === this.currentStep) {
         step.classList.add('active');
       }
-      
-      // 为棋子步骤添加颜色
-      if (index >= 4 && index < 8) {
-        const colors = ['red', 'yellow', 'blue', 'green'];
-        step.classList.add(colors[index - 4]);
-      }
     });
   }
   
@@ -773,8 +789,15 @@ class InteractiveGameConfigurator {
     this.currentPosition = null;
     this.selectedColor = null;
     this.selectedBoardData = null;
+    this.settingRobotColor = null;
+    this.board = null;
+    this.boardRenderer = null;
     
     document.getElementById('resultPanel').style.display = 'none';
+    document.getElementById('robotPanel').classList.remove('active');
+    document.getElementById('robotList').style.display = 'block';
+    document.getElementById('instruction').innerHTML = 
+      '<strong>配置步骤：</strong> 点击四个区域，依次选择小棋盘';
     
     this.updateProgress();
     this.renderMainBoard();
@@ -788,4 +811,3 @@ window.configurator = null;
 document.addEventListener('DOMContentLoaded', () => {
   window.configurator = new InteractiveGameConfigurator();
 });
-

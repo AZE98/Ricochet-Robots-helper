@@ -15,51 +15,170 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       min-height: 100vh;
-      padding: 20px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      overflow: hidden;
     }
 
     .container {
-      max-width: 900px;
+      max-width: 100%;
       width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
     h1 {
       text-align: center;
       color: white;
-      margin-bottom: 20px;
-      font-size: 32px;
+      margin: 10px 0;
+      font-size: 24px;
       text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      flex-shrink: 0;
     }
 
     .instruction {
       text-align: center;
       color: white;
-      margin-bottom: 20px;
-      font-size: 16px;
+      margin: 5px 0;
+      font-size: 13px;
       background: rgba(255,255,255,0.1);
-      padding: 15px;
+      padding: 8px;
       border-radius: 8px;
       backdrop-filter: blur(10px);
+      flex-shrink: 0;
+    }
+
+    .main-layout {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding: 10px;
     }
 
     .board-wrapper {
       background: white;
       border-radius: 16px;
-      padding: 30px;
+      padding: 20px;
       box-shadow: 0 10px 40px rgba(0,0,0,0.3);
       display: flex;
       justify-content: center;
       align-items: center;
+      flex-shrink: 0;
     }
 
     #mainBoard {
       border: 2px solid #42311B;
       border-radius: 4px;
       cursor: pointer;
+      display: block;
+    }
+
+    .robot-panel {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      min-width: 250px;
+      max-width: 300px;
+      display: none;
+    }
+
+    .robot-panel.active {
+      display: block;
+    }
+
+    .robot-panel h3 {
+      margin: 0 0 15px 0;
+      color: #333;
+      font-size: 18px;
+    }
+
+    .robot-item {
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 2px solid #dee2e6;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .robot-item:hover {
+      border-color: #667eea;
+      transform: translateY(-2px);
+    }
+
+    .robot-item.completed {
+      background: #d4edda;
+      border-color: #28a745;
+    }
+
+    .robot-item.active {
+      border-color: #667eea;
+      background: #f0f4ff;
+    }
+
+    .robot-item.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      body {
+        padding: 5px;
+      }
+
+      h1 {
+        font-size: 18px;
+        margin: 5px 0;
+      }
+
+      .instruction {
+        font-size: 11px;
+        padding: 5px;
+      }
+
+      .main-layout {
+        flex-direction: column;
+        gap: 10px;
+        padding: 5px;
+      }
+
+      .board-wrapper {
+        padding: 10px;
+      }
+
+      .robot-panel {
+        width: 100%;
+        max-width: 100%;
+        padding: 15px;
+      }
+
+      .progress-indicator {
+        margin-bottom: 10px;
+      }
+
+      .progress-step {
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .main-layout {
+        padding: 0;
+      }
     }
 
     /* 模态框样式 */
@@ -358,11 +477,8 @@
   <div class="container">
     <h1>🎯 游戏配置器</h1>
     
-    <div class="instruction">
-      <strong>配置步骤：</strong><br>
-      1️⃣ 点击四个区域，依次选择小棋盘<br>
-      2️⃣ 设置四个棋子的起始位置<br>
-      3️⃣ 生成游戏编码并开始游戏
+    <div class="instruction" id="instruction">
+      <strong>配置步骤：</strong> 点击四个区域，依次选择小棋盘
     </div>
 
     <div class="progress-indicator" id="progressIndicator">
@@ -372,23 +488,32 @@
       <div class="progress-step" data-step="3">4</div>
     </div>
 
-    <div class="board-wrapper">
-      <canvas id="mainBoard" width="640" height="640"></canvas>
-    </div>
+    <div class="main-layout">
+      <div class="board-wrapper">
+        <canvas id="mainBoard"></canvas>
+      </div>
 
-    <div class="result-panel" id="resultPanel" style="display: none;">
-      <h3 style="text-align: center; margin-bottom: 15px;">✅ 配置完成！</h3>
-      <div class="result-code" id="gameCode">-</div>
-      <div class="action-buttons">
-        <button class="btn btn-success" id="playGameBtn">
-          🎮 开始游戏
-        </button>
-        <button class="btn btn-primary" id="copyCodeBtn">
-          📋 复制编码
-        </button>
-        <button class="btn btn-primary" id="resetBtn">
-          🔄 重新配置
-        </button>
+      <!-- 棋子设置面板 -->
+      <div class="robot-panel" id="robotPanel">
+        <h3>🎯 设置棋子起始位置</h3>
+        <div id="robotList">
+          <!-- 动态生成 -->
+        </div>
+        <div class="result-panel" id="resultPanel" style="display: none;">
+          <h3 style="text-align: center; margin: 15px 0;">✅ 配置完成！</h3>
+          <div class="result-code" id="gameCode">-</div>
+          <div class="action-buttons">
+            <button class="btn btn-success btn-block" id="playGameBtn">
+              🎮 开始游戏
+            </button>
+            <button class="btn btn-primary btn-block" id="copyCodeBtn">
+              📋 复制编码
+            </button>
+            <button class="btn btn-primary btn-block" id="resetBtn">
+              🔄 重新配置
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -418,25 +543,6 @@
       </div>
       <button class="btn btn-primary btn-block" id="confirmBoardBtn" disabled>
         确认选择
-      </button>
-    </div>
-  </div>
-
-  <!-- 棋子位置选择模态框 -->
-  <div class="modal" id="robotModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>设置棋子起始位置</h2>
-        <button class="close-btn" id="closeRobotModal">&times;</button>
-      </div>
-      <div class="robot-info" id="robotInfo">
-        <!-- 动态生成 -->
-      </div>
-      <div class="robot-position-grid">
-        <canvas id="robotPositionCanvas" width="640" height="640"></canvas>
-      </div>
-      <button class="btn btn-primary btn-block" id="confirmRobotBtn" disabled>
-        确认位置
       </button>
     </div>
   </div>
