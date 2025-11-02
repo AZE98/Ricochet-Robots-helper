@@ -197,8 +197,8 @@ class RicochetRobotsApp {
       this.game = new Game(code, this.smallBoards);
       this.game.start();
       
-      // 创建PathFinder
-      this.pathFinder = new PathFinder(this.game.board, this.game.robots);
+      // 创建PathFinder（启用调试）
+      this.pathFinder = new PathFinder(this.game.board, this.game.robots, true);
       
       // 更新BoardRenderer
       this.boardRenderer.setBoard(this.game.board);
@@ -332,6 +332,21 @@ class RicochetRobotsApp {
     
     this.showMessage('正在搜索路径...', 'info');
     this.elements.solveBtn.disabled = true;
+    
+    // 调试：显示棋盘上所有分光镜
+    console.log('[App] === 棋盘上的所有分光镜 ===');
+    let prismCount = 0;
+    for (let y = 0; y < this.game.board.size; y++) {
+      for (let x = 0; x < this.game.board.size; x++) {
+        const cell = this.game.board.getCell(x, y);
+        if (cell && cell.hasPrism()) {
+          prismCount++;
+          console.log(`  [${prismCount}] 位置(${x},${y}): 方向=${cell.prism.direction}, 颜色=${cell.prism.color}`);
+        }
+      }
+    }
+    console.log(`[App] 总共 ${prismCount} 个分光镜`);
+    console.log('[App] ========================');
     
     // 找到可以到达此终点的棋子
     const eligibleRobots = this.game.robots.filter(r => 

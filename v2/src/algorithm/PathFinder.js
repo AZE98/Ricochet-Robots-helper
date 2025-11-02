@@ -236,14 +236,25 @@ export class PathFinder {
     // 首次移动必须发生
     let firstMove = true;
     
+    if (this.debug) {
+      console.log(`[simulateMove] 开始模拟: ${robot.color}棋子 从(${x},${y}) 向${direction}`);
+    }
+    
     while (stepCount < maxSteps) {
       const segmentStart = { x, y, direction: currentDir };
+      
+      if (this.debug) {
+        console.log(`  [段${segments.length + 1}] 从(${x},${y}) 向${currentDir}移动...`);
+      }
       
       // 沿当前方向移动，直到遇到障碍
       const moveResult = this.moveInDirection(x, y, currentDir, allRobots);
       
       if (!moveResult.moved) {
         // 无法移动
+        if (this.debug) {
+          console.log(`  [段${segments.length + 1}] 无法移动 (firstMove=${firstMove})`);
+        }
         if (firstMove) {
           // 第一次移动就无法移动，返回未移动
           break;
@@ -257,6 +268,10 @@ export class PathFinder {
       x = moveResult.x;
       y = moveResult.y;
       
+      if (this.debug) {
+        console.log(`  [段${segments.length + 1}] 移动到(${x},${y})`);
+      }
+      
       // 记录这一段移动
       segments.push({
         from: segmentStart,
@@ -269,11 +284,23 @@ export class PathFinder {
       if (cell && cell.hasPrism()) {
         const prism = cell.prism;
         
+        if (this.debug) {
+          console.log(`  [分光镜] 位置(${x},${y}) 发现分光镜: 方向${prism.direction}, 颜色${prism.color}`);
+          console.log(`  [分光镜] 棋子颜色: ${robot.color}, 当前移动方向: ${currentDir}`);
+        }
+        
         // 计算折射后的方向
         const newDir = prism.refract(currentDir, robot.color);
         
+        if (this.debug) {
+          console.log(`  [分光镜] 折射结果: ${currentDir} → ${newDir}`);
+        }
+        
         if (newDir === currentDir) {
           // 同色直通，停止
+          if (this.debug) {
+            console.log(`  [分光镜] 同色直通，停止移动`);
+          }
           break;
         }
         
@@ -282,15 +309,25 @@ export class PathFinder {
         const key = `${x},${y},${newDir}`;
         if (visited.has(key)) {
           // 检测到循环，停止
+          if (this.debug) {
+            console.log(`  [分光镜] 检测到循环 (${key})，停止移动`);
+          }
           break;
         }
         visited.add(key);
+        
+        if (this.debug) {
+          console.log(`  [分光镜] 异色折射，从(${x},${y})继续向${newDir}移动`);
+        }
         
         currentDir = newDir;
         stepCount++;
         // 继续循环，从分光镜位置沿新方向移动
       } else {
         // 没有分光镜，停止
+        if (this.debug) {
+          console.log(`  [段${segments.length}] 位置(${x},${y})无分光镜，停止移动`);
+        }
         break;
       }
     }
@@ -298,6 +335,10 @@ export class PathFinder {
     const finalX = x;
     const finalY = y;
     const moved = (finalX !== robot.x || finalY !== robot.y);
+    
+    if (this.debug) {
+      console.log(`[simulateMove] 结束: 从(${robot.x},${robot.y}) → (${finalX},${finalY}), 移动=${moved}, 段数=${segments.length}`);
+    }
     
     return {
       moved,
@@ -332,6 +373,7 @@ export class PathFinder {
     }
     
     let movedAtLeastOnce = false;
+    let stepsTaken = 0;
     
     while (true) {
       const nextX = x + delta.dx;
@@ -340,17 +382,26 @@ export class PathFinder {
       // 检查边界
       if (nextX < 0 || nextX >= this.board.size || 
           nextY < 0 || nextY >= this.board.size) {
+        if (this.debug && stepsTaken === 0) {
+          console.log(`    [moveInDirection] 边界阻挡: (${x},${y}) → (${nextX},${nextY})`);
+        }
         break;
       }
       
       // 检查是否是中央不可达区域
       if (this.board.isInCentralArea(nextX, nextY)) {
+        if (this.debug && stepsTaken === 0) {
+          console.log(`    [moveInDirection] 中央区域阻挡: (${x},${y}) → (${nextX},${nextY})`);
+        }
         break;
       }
       
       // 检查墙壁
       const currentCell = this.board.getCell(x, y);
       if (this.hasWallInDirection(currentCell, direction)) {
+        if (this.debug && stepsTaken === 0) {
+          console.log(`    [moveInDirection] 墙壁阻挡: (${x},${y}) 向${direction}有墙`);
+        }
         break;
       }
       
@@ -359,6 +410,9 @@ export class PathFinder {
         r.x === nextX && r.y === nextY && !(r.x === startX && r.y === startY)
       );
       if (hasOtherRobot) {
+        if (this.debug && stepsTaken === 0) {
+          console.log(`    [moveInDirection] 棋子阻挡: (${x},${y}) → (${nextX},${nextY})`);
+        }
         break;
       }
       
@@ -366,16 +420,25 @@ export class PathFinder {
       x = nextX;
       y = nextY;
       movedAtLeastOnce = true;
+      stepsTaken++;
       
       // 检查是否到达分光镜
       // 如果当前位置有分光镜，停止移动（在simulateMove中会处理折射）
       const nextCell = this.board.getCell(x, y);
       if (nextCell && nextCell.hasPrism()) {
+        if (this.debug) {
+          console.log(`    [moveInDirection] 到达分光镜: (${x},${y}), 移动${stepsTaken}步`);
+        }
         break;
       }
     }
     
     const moved = movedAtLeastOnce;
+    
+    if (this.debug && moved) {
+      console.log(`    [moveInDirection] 移动完成: (${startX},${startY}) → (${x},${y}), 步数=${stepsTaken}`);
+    }
+    
     return { moved, x, y };
   }
   
