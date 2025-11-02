@@ -1,6 +1,7 @@
 # 下载文件
 *.json
 !package*.json
+!v2/data/*.json
 
 # 系统文件
 .DS_Store

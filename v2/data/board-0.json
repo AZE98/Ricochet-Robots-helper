@@ -1,0 +1,95 @@
+{
+  "id": 0,
+  "color": "red",
+  "originalGap": {
+    "x": 0,
+    "y": 0,
+    "note": "缺口在左上角(0,0)，有右侧和下侧的墙"
+  },
+  "faces": [
+    {
+      "id": 0,
+      "name": "Face A",
+      "walls": [
+        {
+          "x": 0,
+          "y": 0,
+          "sides": ["right", "bottom"],
+          "note": "缺口格子"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "sides": ["top", "right"]
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "sides": ["bottom"]
+        }
+      ],
+      "prisms": [
+        {
+          "x": 3,
+          "y": 4,
+          "direction": "\\",
+          "color": "red",
+          "note": "对角线从左上到右下"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "direction": "/",
+          "color": "blue",
+          "note": "对角线从左下到右上"
+        }
+      ],
+      "targets": [
+        {
+          "x": 5,
+          "y": 5,
+          "shape": "circle",
+          "color": "red",
+          "id": "B0F0T1",
+          "note": "Board 0, Face 0, Target 1"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "shape": "triangle",
+          "color": "rainbow",
+          "id": "B0F0T2"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Face B",
+      "walls": [
+        {
+          "x": 0,
+          "y": 0,
+          "sides": ["right", "bottom"]
+        }
+      ],
+      "prisms": [
+        {
+          "x": 4,
+          "y": 4,
+          "direction": "\\",
+          "color": "yellow"
+        }
+      ],
+      "targets": [
+        {
+          "x": 7,
+          "y": 7,
+          "shape": "square",
+          "color": "green",
+          "id": "B0F1T1"
+        }
+      ]
+    }
+  ]
+}
+
