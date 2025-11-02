@@ -22,10 +22,17 @@ export class PathFinder {
    * 查找从当前位置到目标位置的最优路径
    * @param {string} robotColor - 棋子颜色
    * @param {Object} targetPos - 目标位置 {x, y}
+   * @param {boolean} debug - 是否输出调试信息
    * @returns {Object} 搜索结果
    */
-  findPath(robotColor, targetPos) {
+  findPath(robotColor, targetPos, debug = false) {
     const startTime = performance.now();
+    
+    this.debug = debug;
+    
+    if (debug) {
+      console.log(`[PathFinder] 开始搜索: ${robotColor}棋子 → (${targetPos.x},${targetPos.y})`);
+    }
     
     // 找到目标棋子
     const targetRobot = this.robots.find(r => r.color === robotColor);
@@ -36,8 +43,15 @@ export class PathFinder {
       };
     }
     
+    if (debug) {
+      console.log(`[PathFinder] 起始位置: (${targetRobot.x},${targetRobot.y})`);
+    }
+    
     // 检查目标位置是否有效
     if (!this.board.isValidPosition(targetPos.x, targetPos.y)) {
+      if (debug) {
+        console.log(`[PathFinder] 目标位置无效`);
+      }
       return {
         success: false,
         message: 'Target position is invalid'
@@ -80,8 +94,15 @@ export class PathFinder {
     let statesExplored = 0;
     const directions = ['up', 'down', 'left', 'right'];
     
+    if (this.debug) {
+      console.log(`[BFS] 初始状态:`, initialState.robots);
+    }
+    
     while (queue.length > 0) {
       if (statesExplored > this.maxIterations) {
+        if (this.debug) {
+          console.log(`[BFS] 超过最大迭代次数`);
+        }
         return {
           success: false,
           message: 'Search space too large (exceeded 1M states)',
@@ -92,6 +113,10 @@ export class PathFinder {
       
       const current = queue.shift();
       statesExplored++;
+      
+      if (this.debug && statesExplored % 100 === 0) {
+        console.log(`[BFS] 已探索${statesExplored}个状态，队列长度${queue.length}`);
+      }
       
       // 尝试移动每个棋子
       for (let i = 0; i < current.robots.length; i++) {
@@ -123,10 +148,17 @@ export class PathFinder {
             // 找到解！但需要检查是否至少2步
             const newSteps = current.steps + 1;
             
+            if (this.debug) {
+              console.log(`[BFS] 找到路径！步数:${newSteps}, 目标棋子:${robot.color}从(${robot.x},${robot.y})→(${moveResult.finalX},${moveResult.finalY})`);
+            }
+            
             // 游戏规则：不允许1步直达（除非已经在相邻位置需要多步到达）
             // 这里我们简单地要求至少2步
             if (newSteps < 2) {
               // 1步就到了，不符合规则，继续搜索
+              if (this.debug) {
+                console.log(`[BFS] 跳过1步解决方案，继续搜索...`);
+              }
               continue;
             }
             
@@ -137,6 +169,10 @@ export class PathFinder {
               to: { x: moveResult.finalX, y: moveResult.finalY },
               segments: moveResult.segments
             }];
+            
+            if (this.debug) {
+              console.log(`[BFS] 返回解决方案`, finalPath);
+            }
             
             return {
               success: true,
@@ -168,6 +204,10 @@ export class PathFinder {
     }
     
     // 没有找到路径
+    if (this.debug) {
+      console.log(`[BFS] 没有找到路径，已探索${statesExplored}个状态`);
+    }
+    
     return {
       success: false,
       message: 'No path found',

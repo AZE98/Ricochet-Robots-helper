@@ -434,7 +434,7 @@
       const target = targets[0];
       
       const pathFinder = new PathFinder(board, robots);
-      const result = pathFinder.findPath('red', { x: target.x, y: target.y });
+      const result = pathFinder.findPath('red', { x: target.x, y: target.y }, true); // 启用调试
       
       console.log('Path search result:', result);
       
