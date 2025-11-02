@@ -191,50 +191,54 @@ class QuickSolveApp {
   
   handleCanvasClick(e) {
     const canvas = e.target;
-    
-    // 终极方案：使用offsetX/offsetY
-    // 这是浏览器原生提供的相对于元素内容区域（不含边框）的坐标
-    // 完全避免手动计算边框、缩放等问题
-    let offsetX = e.offsetX;
-    let offsetY = e.offsetY;
-    
-    // 获取canvas的实际显示尺寸（不含边框）
     const rect = canvas.getBoundingClientRect();
+    
+    // 最精确的方案：直接使用canvas的内部坐标系
+    // 1. 获取点击位置相对于viewport的坐标
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    
+    // 2. 获取canvas边界框的位置（包含边框）
+    const canvasLeft = rect.left;
+    const canvasTop = rect.top;
+    
+    // 3. 获取边框宽度
     const style = window.getComputedStyle(canvas);
     const borderLeft = parseFloat(style.borderLeftWidth) || 0;
     const borderTop = parseFloat(style.borderTopWidth) || 0;
     const borderRight = parseFloat(style.borderRightWidth) || 0;
     const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+    
+    // 4. 计算相对于canvas内容区域的坐标
+    const canvasContentX = clientX - canvasLeft - borderLeft;
+    const canvasContentY = clientY - canvasTop - borderTop;
+    
+    // 5. 计算内容区域的实际尺寸
     const contentWidth = rect.width - borderLeft - borderRight;
     const contentHeight = rect.height - borderTop - borderBottom;
     
-    // 计算格子坐标
+    // 6. 计算格子坐标（基于显示尺寸）
     const cellWidth = contentWidth / 16;
     const cellHeight = contentHeight / 16;
-    const x = Math.floor(offsetX / cellWidth);
-    const y = Math.floor(offsetY / cellHeight);
+    const x = Math.floor(canvasContentX / cellWidth);
+    const y = Math.floor(canvasContentY / cellHeight);
     
     // 调试日志
     if (this.phase === 'robot') {
-      console.log('[Click Debug - offsetX/Y Method]', {
-        'e.offsetX': offsetX.toFixed(2),
-        'e.offsetY': offsetY.toFixed(2),
-        'e.clientX': e.clientX.toFixed(2),
-        'e.clientY': e.clientY.toFixed(2),
-        'rect.width': rect.width.toFixed(2),
-        'rect.height': rect.height.toFixed(2),
-        'borders': `L:${borderLeft} T:${borderTop} R:${borderRight} B:${borderBottom}`,
-        'contentWidth': contentWidth.toFixed(2),
-        'contentHeight': contentHeight.toFixed(2),
-        'cellWidth': cellWidth.toFixed(2),
-        'cellHeight': cellHeight.toFixed(2),
-        'gridX': x,
-        'gridY': y,
-        '计算': `floor(${offsetX.toFixed(2)} / ${cellWidth.toFixed(2)}) = floor(${(offsetX / cellWidth).toFixed(4)}) = ${x}`
+      console.log('[Click Debug - Final Solution]', {
+        '1. 点击位置': `(${clientX.toFixed(2)}, ${clientY.toFixed(2)})`,
+        '2. Canvas位置': `left=${canvasLeft.toFixed(2)}, top=${canvasTop.toFixed(2)}`,
+        '3. Canvas尺寸': `${rect.width.toFixed(2)} x ${rect.height.toFixed(2)}`,
+        '4. 边框': `L:${borderLeft} T:${borderTop} R:${borderRight} B:${borderBottom}`,
+        '5. 内容区坐标': `(${canvasContentX.toFixed(2)}, ${canvasContentY.toFixed(2)})`,
+        '6. 内容区尺寸': `${contentWidth.toFixed(2)} x ${contentHeight.toFixed(2)}`,
+        '7. 格子大小': `${cellWidth.toFixed(2)} x ${cellHeight.toFixed(2)}`,
+        '8. 格子坐标': `(${x}, ${y})`,
+        '计算过程': `(${clientX.toFixed(2)} - ${canvasLeft.toFixed(2)} - ${borderLeft}) / ${cellWidth.toFixed(2)} = ${canvasContentX.toFixed(2)} / ${cellWidth.toFixed(2)} = ${(canvasContentX / cellWidth).toFixed(4)} → ${x}`
       });
       
       // 可视化
-      this.visualizeClick(offsetX, offsetY, x, y, cellWidth);
+      this.visualizeClick(canvasContentX, canvasContentY, x, y, cellWidth);
     }
     
     // 边界检查
