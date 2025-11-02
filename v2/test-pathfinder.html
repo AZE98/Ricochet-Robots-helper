@@ -217,22 +217,36 @@
       const smallBoardData = {
         id: 0,
         color: 'red',
+        originalGap: { x: 0, y: 0 },
         faces: [
           {
+            id: 0,
             walls: [],
             prisms: [],
             targets: [
-              { x: 6, y: 6, shape: 'circle', color: 'colorful' }
+              { x: 6, y: 6, shape: 'circle', color: 'rainbow', id: 'target-0' }
             ]
           }
         ]
       };
       
-      const smallBoard = new SmallBoard(0, 'red', smallBoardData.faces[0], 0);
+      const smallBoard = new SmallBoard(smallBoardData);
       
       // 创建其他3个空的小棋盘（只是为了满足Board的要求）
       const emptyBoards = ['yellow', 'blue', 'green'].map((color, idx) => {
-        return new SmallBoard(idx + 1, color, { walls: [], prisms: [], targets: [] }, 0);
+        return new SmallBoard({
+          id: idx + 1,
+          color: color,
+          originalGap: { x: 0, y: 0 },
+          faces: [
+            {
+              id: 0,
+              walls: [],
+              prisms: [],
+              targets: []
+            }
+          ]
+        });
       });
       
       const allBoards = [smallBoard, ...emptyBoards];
@@ -253,23 +267,37 @@
       const smallBoardData = {
         id: 0,
         color: 'red',
+        originalGap: { x: 0, y: 0 },
         faces: [
           {
+            id: 0,
             walls: [],
             prisms: [
               { x: 3, y: 3, direction: '\\', color: 'yellow' }
             ],
             targets: [
-              { x: 6, y: 6, shape: 'circle', color: 'colorful' }
+              { x: 6, y: 6, shape: 'circle', color: 'rainbow', id: 'target-0' }
             ]
           }
         ]
       };
       
-      const smallBoard = new SmallBoard(0, 'red', smallBoardData.faces[0], 0);
+      const smallBoard = new SmallBoard(smallBoardData);
       
       const emptyBoards = ['yellow', 'blue', 'green'].map((color, idx) => {
-        return new SmallBoard(idx + 1, color, { walls: [], prisms: [], targets: [] }, 0);
+        return new SmallBoard({
+          id: idx + 1,
+          color: color,
+          originalGap: { x: 0, y: 0 },
+          faces: [
+            {
+              id: 0,
+              walls: [],
+              prisms: [],
+              targets: []
+            }
+          ]
+        });
       });
       
       const allBoards = [smallBoard, ...emptyBoards];
