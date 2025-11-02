@@ -66,6 +66,10 @@ export class Board {
     this.placeSmallBoards();
     console.log('[Board] 小棋盘放置完成');
     
+    // 3.5 设置小地图拼接处的墙壁
+    this.setInternalBoundaryWalls();
+    console.log('[Board] 内部边界墙壁设置完成');
+    
     // 4. 设置中央2×2不可达区域
     this.setCentralBlockedArea();
     console.log('[Board] 中央区域设置完成');
@@ -210,6 +214,40 @@ export class Board {
         targets: targetCount
       });
     });
+  }
+  
+  /**
+   * 设置小地图拼接处的墙壁
+   * 确保4个8×8小地图之间有墙壁分隔（除了中央缺口）
+   */
+  setInternalBoundaryWalls() {
+    console.log('[Board] 设置内部边界墙壁...');
+    
+    // 垂直分界线：x=7和x=8之间（列7的右边 = 列8的左边）
+    // 从 y=0 到 y=15，跳过中央区域 y=7,8
+    for (let y = 0; y < this.size; y++) {
+      // 跳过中央缺口区域
+      if (y >= 7 && y <= 8) continue;
+      
+      // 左侧小地图的右边界（列7）
+      this.cells[y][7].setWall('right', true);
+      // 右侧小地图的左边界（列8）
+      this.cells[y][8].setWall('left', true);
+    }
+    
+    // 水平分界线：y=7和y=8之间（行7的下边 = 行8的上边）
+    // 从 x=0 到 x=15，跳过中央区域 x=7,8
+    for (let x = 0; x < this.size; x++) {
+      // 跳过中央缺口区域
+      if (x >= 7 && x <= 8) continue;
+      
+      // 上侧小地图的下边界（行7）
+      this.cells[7][x].setWall('bottom', true);
+      // 下侧小地图的上边界（行8）
+      this.cells[8][x].setWall('top', true);
+    }
+    
+    console.log('[Board] 内部边界墙壁设置：垂直12段 + 水平12段 = 24段');
   }
   
   /**
