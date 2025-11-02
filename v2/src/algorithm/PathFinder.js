@@ -282,6 +282,8 @@ export class PathFinder {
       return { moved: false, x: startX, y: startY };
     }
     
+    let movedAtLeastOnce = false;
+    
     while (true) {
       const nextX = x + delta.dx;
       const nextY = y + delta.dy;
@@ -314,9 +316,17 @@ export class PathFinder {
       // 移动到下一个位置
       x = nextX;
       y = nextY;
+      movedAtLeastOnce = true;
+      
+      // 检查是否到达分光镜
+      // 如果当前位置有分光镜，停止移动（在simulateMove中会处理折射）
+      const nextCell = this.board.getCell(x, y);
+      if (nextCell && nextCell.hasPrism()) {
+        break;
+      }
     }
     
-    const moved = (x !== startX || y !== startY);
+    const moved = movedAtLeastOnce;
     return { moved, x, y };
   }
   
