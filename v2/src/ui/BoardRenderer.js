@@ -26,33 +26,39 @@ export class BoardRenderer {
     
     // 颜色配置
     this.colors = {
-      background: '#ffffff',
-      grid: '#e0e0e0',
-      wall: '#333333',
-      central: '#999999',
+      background: '#E3C7AB',  // 格子背景色
+      grid: '#d4b89a',        // 网格线（稍深一点）
+      wall: '#42311B',        // 墙壁颜色
+      central: '#999999',     // 暂时保留，不再使用
       robot: {
-        red: '#e74c3c',
-        yellow: '#f39c12',
-        blue: '#3498db',
-        green: '#2ecc71'
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
       },
       prism: {
-        red: 'rgba(231, 76, 60, 0.3)',
-        yellow: 'rgba(243, 156, 18, 0.3)',
-        blue: 'rgba(52, 152, 219, 0.3)',
-        green: 'rgba(46, 204, 113, 0.3)'
+        red: 'rgba(223, 40, 34, 0.3)',
+        yellow: 'rgba(239, 199, 30, 0.3)',
+        blue: 'rgba(62, 87, 127, 0.3)',
+        green: 'rgba(59, 153, 30, 0.3)'
       },
       target: {
-        red: '#e74c3c',
-        yellow: '#f39c12',
-        blue: '#3498db',
-        green: '#2ecc71',
-        rainbow: 'conic-gradient(from 0deg, #e74c3c, #f39c12, #2ecc71, #3498db, #e74c3c)'
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E',
+        rainbow: 'conic-gradient(from 0deg, #DF2822, #EFC71E, #3B991E, #3E577F, #DF2822)'
       },
-      path: 'rgba(52, 152, 219, 0.5)',
-      pathStroke: '#3498db',
-      highlight: 'rgba(255, 235, 59, 0.3)',
-      highlightStroke: '#FFC107'
+      smallBoard: {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      },
+      path: 'rgba(62, 87, 127, 0.5)',
+      pathStroke: '#3E577F',
+      highlight: 'rgba(239, 199, 30, 0.3)',
+      highlightStroke: '#EFC71E'
     };
     
     // 动画状态
@@ -184,6 +190,10 @@ export class BoardRenderer {
     const px = this.padding + x * this.cellSize;
     const py = this.padding + y * this.cellSize;
     
+    // 绘制格子背景色
+    this.ctx.fillStyle = this.colors.background;
+    this.ctx.fillRect(px, py, this.cellSize, this.cellSize);
+    
     // 绘制格子边框（网格）
     this.ctx.strokeStyle = this.colors.grid;
     this.ctx.lineWidth = 1;
@@ -224,40 +234,52 @@ export class BoardRenderer {
   
   /**
    * 绘制中央不可达区域
+   * 中央2×2区域的四个格子显示为四个小棋盘的颜色
    */
   drawCentralArea() {
     const blocked = CONSTANTS.CENTRAL_BLOCKED;
-    const x = this.padding + blocked.x[0] * this.cellSize;
-    const y = this.padding + blocked.y[0] * this.cellSize;
-    const width = (blocked.x[1] - blocked.x[0] + 1) * this.cellSize;
-    const height = (blocked.y[1] - blocked.y[0] + 1) * this.cellSize;
     
-    // 绘制灰色背景
-    this.ctx.fillStyle = this.colors.central;
-    this.ctx.fillRect(x, y, width, height);
+    // 中央2×2区域的四个格子分别来自四个小棋盘
+    // topLeft(7,7) - 来自左上小棋盘
+    // topRight(8,7) - 来自右上小棋盘  
+    // bottomLeft(7,8) - 来自左下小棋盘
+    // bottomRight(8,8) - 来自右下小棋盘
     
-    // 保存当前绘图状态
-    this.ctx.save();
+    const centralCells = [
+      { x: 7, y: 7, position: 'topLeft' },
+      { x: 8, y: 7, position: 'topRight' },
+      { x: 7, y: 8, position: 'bottomLeft' },
+      { x: 8, y: 8, position: 'bottomRight' }
+    ];
     
-    // 设置裁剪区域，确保对角线不会绘制到外面
-    this.ctx.beginPath();
-    this.ctx.rect(x, y, width, height);
-    this.ctx.clip();
-    
-    // 绘制对角线纹理
-    this.ctx.strokeStyle = '#666666';
-    this.ctx.lineWidth = 1;
-    
-    // 从左上角到右下角绘制对角线
-    for (let i = -height; i < width; i += 10) {
-      this.ctx.beginPath();
-      this.ctx.moveTo(x + i, y);
-      this.ctx.lineTo(x + i + height, y + height);
-      this.ctx.stroke();
-    }
-    
-    // 恢复绘图状态（取消裁剪）
-    this.ctx.restore();
+    // 从Board获取每个位置的小棋盘颜色
+    centralCells.forEach(({ x, y, position }) => {
+      const px = this.padding + x * this.cellSize;
+      const py = this.padding + y * this.cellSize;
+      
+      // 获取该位置对应的小棋盘颜色
+      let color = '#999999'; // 默认灰色
+      
+      if (this.board && this.board.config) {
+        const positionIndex = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'].indexOf(position);
+        if (positionIndex >= 0 && this.board.config[positionIndex]) {
+          const boardConfig = this.board.config[positionIndex];
+          const smallBoard = this.board.smallBoards[boardConfig.boardId];
+          if (smallBoard) {
+            color = this.colors.smallBoard[smallBoard.color] || '#999999';
+          }
+        }
+      }
+      
+      // 绘制该格子的背景色为小棋盘颜色
+      this.ctx.fillStyle = color;
+      this.ctx.fillRect(px, py, this.cellSize, this.cellSize);
+      
+      // 绘制格子边框
+      this.ctx.strokeStyle = this.colors.grid;
+      this.ctx.lineWidth = 1;
+      this.ctx.strokeRect(px, py, this.cellSize, this.cellSize);
+    });
   }
   
   /**
