@@ -102,15 +102,18 @@ class QuickSolveApp {
     
     maxSize = Math.max(maxSize, 200);
     
+    // 使用整数cellSize，但canvasSize不要Math.floor，保持精确
     this.cellSize = Math.floor(maxSize / 16);
     this.canvasSize = this.cellSize * 16;
     
+    // 设置canvas的实际分辨率和显示大小完全一致
     canvas.width = this.canvasSize;
     canvas.height = this.canvasSize;
     canvas.style.width = this.canvasSize + 'px';
     canvas.style.height = this.canvasSize + 'px';
-    canvas.style.maxWidth = '100%';
-    canvas.style.maxHeight = '100%';
+    // 移除maxWidth/maxHeight，避免CSS缩放导致坐标偏移
+    canvas.style.maxWidth = 'none';
+    canvas.style.maxHeight = 'none';
   }
   
   initUI() {
