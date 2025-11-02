@@ -232,18 +232,32 @@ export class BoardRenderer {
     const width = (blocked.x[1] - blocked.x[0] + 1) * this.cellSize;
     const height = (blocked.y[1] - blocked.y[0] + 1) * this.cellSize;
     
+    // 绘制灰色背景
     this.ctx.fillStyle = this.colors.central;
     this.ctx.fillRect(x, y, width, height);
+    
+    // 保存当前绘图状态
+    this.ctx.save();
+    
+    // 设置裁剪区域，确保对角线不会绘制到外面
+    this.ctx.beginPath();
+    this.ctx.rect(x, y, width, height);
+    this.ctx.clip();
     
     // 绘制对角线纹理
     this.ctx.strokeStyle = '#666666';
     this.ctx.lineWidth = 1;
+    
+    // 从左上角到右下角绘制对角线
     for (let i = -height; i < width; i += 10) {
       this.ctx.beginPath();
       this.ctx.moveTo(x + i, y);
       this.ctx.lineTo(x + i + height, y + height);
       this.ctx.stroke();
     }
+    
+    // 恢复绘图状态（取消裁剪）
+    this.ctx.restore();
   }
   
   /**
