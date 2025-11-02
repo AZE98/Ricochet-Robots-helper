@@ -30,25 +30,27 @@
     header {
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
-      padding: 30px;
+      padding: 15px 30px;
       text-align: center;
     }
     
     header h1 {
-      font-size: 36px;
-      margin-bottom: 10px;
+      font-size: 24px;
+      margin-bottom: 3px;
     }
     
     header p {
-      font-size: 16px;
+      font-size: 13px;
       opacity: 0.9;
     }
     
     .main-content {
       display: grid;
-      grid-template-columns: 1fr 700px 1fr;
+      grid-template-columns: 320px 700px 1fr;
       gap: 20px;
       padding: 20px;
+      height: calc(100vh - 120px);
+      overflow: hidden;
     }
     
     .left-panel, .right-panel {
@@ -194,18 +196,40 @@
     }
     
     .target-list {
-      max-height: 300px;
+      flex: 1;
       overflow-y: auto;
+      padding-right: 5px;
+    }
+    
+    .target-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .target-list::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 3px;
+    }
+    
+    .target-list::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 3px;
+    }
+    
+    .target-list::-webkit-scrollbar-thumb:hover {
+      background: #555;
     }
     
     .target-item {
-      padding: 12px;
+      padding: 8px 10px;
       background: white;
       border-radius: 4px;
       border: 2px solid #e9ecef;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       cursor: pointer;
       transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
     
     .target-item:hover {
@@ -218,20 +242,16 @@
       background: #f0f4ff;
     }
     
-    .target-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 5px;
-    }
-    
     .target-shape {
-      font-size: 16px;
+      font-size: 20px;
+      min-width: 24px;
+      text-align: center;
     }
     
     .target-info {
       font-size: 12px;
       color: #6c757d;
+      flex: 1;
     }
     
     .stats-grid {
@@ -388,27 +408,103 @@
     }
     
     .history-list {
-      max-height: 400px;
+      flex: 1;
       overflow-y: auto;
+      padding-right: 5px;
+    }
+    
+    .history-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .history-list::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 3px;
+    }
+    
+    .history-list::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 3px;
+    }
+    
+    .history-list::-webkit-scrollbar-thumb:hover {
+      background: #555;
     }
     
     .history-item {
       background: white;
-      padding: 12px;
+      padding: 8px 10px;
       border-radius: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       border-left: 4px solid #667eea;
+      font-size: 13px;
     }
     
     .history-round {
       font-weight: 600;
       color: #495057;
-      margin-bottom: 5px;
+      margin-bottom: 3px;
+      font-size: 12px;
     }
     
     .history-detail {
-      font-size: 12px;
+      font-size: 11px;
       color: #6c757d;
+    }
+    
+    /* 左侧面板样式 */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      overflow: hidden;
+    }
+    
+    .left-panel .panel {
+      flex-shrink: 0;
+    }
+    
+    .left-panel .panel.target-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    
+    /* 右侧面板样式 */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      overflow: hidden;
+    }
+    
+    .right-panel .panel {
+      flex-shrink: 0;
+    }
+    
+    .right-panel .panel.history-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    
+    /* 游戏操作卡片 */
+    .game-actions {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .game-actions .btn {
+      flex: 1;
+    }
+    
+    /* 隐藏元素 */
+    .hidden {
+      display: none !important;
     }
     
     .status-message {
@@ -497,17 +593,7 @@
           </button>
         </div>
         
-        <div class="panel">
-          <h2>🎲 当前状态</h2>
-          <div class="robot-list" id="robotList">
-            <div class="loading">
-              <div class="loading-spinner"></div>
-              请先加载游戏
-            </div>
-          </div>
-        </div>
-        
-        <div class="panel">
+        <div class="panel target-panel">
           <h2>🎯 可选终点</h2>
           <div class="target-list" id="targetList">
             <div class="loading">请先加载游戏</div>
@@ -523,27 +609,8 @@
       <!-- 右侧面板：结果和历史 -->
       <div class="right-panel">
         <div class="panel">
-          <h2>📊 游戏统计</h2>
-          <div class="stats-grid" id="statsGrid">
-            <div class="stat-item">
-              <div class="stat-value" id="statRound">0</div>
-              <div class="stat-label">当前轮次</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value" id="statSteps">0</div>
-              <div class="stat-label">总步数</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value" id="statTargets">0</div>
-              <div class="stat-label">可选终点</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value" id="statExplored">0</div>
-              <div class="stat-label">已探索状态</div>
-            </div>
-          </div>
-          
-          <div class="controls">
+          <h2>🎮 游戏操作</h2>
+          <div class="game-actions">
             <button class="btn btn-success" id="solveBtn" disabled>
               🔍 寻找路径
             </button>
@@ -589,8 +656,8 @@
           </div>
         </div>
         
-        <div class="panel">
-          <h2>📜 游戏历史</h2>
+        <div class="panel history-panel">
+          <h2>📝 行动记录</h2>
           <div class="history-list" id="historyList">
             <div class="loading">暂无历史记录</div>
           </div>

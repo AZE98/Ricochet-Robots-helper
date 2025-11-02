@@ -324,18 +324,38 @@ class RicochetRobotsApp {
       return;
     }
     
-    const html = targets.map(({target, eligibleColors, displayName, position}) => `
-      <div class="target-item" data-target-id="${target.id}">
-        <div class="target-header">
-          <span class="target-shape">${target.getEmoji()}</span>
-          <strong>${displayName}</strong>
+    // 获取小棋盘位置的辅助函数
+    const getBoardPosition = (x, y) => {
+      if (x < 8 && y < 8) return '左上';
+      if (x >= 8 && y < 8) return '右上';
+      if (x < 8 && y >= 8) return '左下';
+      if (x >= 8 && y >= 8) return '右下';
+      return '中央';
+    };
+    
+    // 获取颜色样式
+    const getColorStyle = (color) => {
+      const colors = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      if (color === 'rainbow') {
+        return 'background: conic-gradient(from 0deg, #DF2822, #EFC71E, #3B991E, #3E577F, #DF2822); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;';
+      }
+      return `color: ${colors[color] || '#666'};`;
+    };
+    
+    const html = targets.map(({target, position}) => {
+      const boardPos = getBoardPosition(position.x, position.y);
+      return `
+        <div class="target-item" data-target-id="${target.id}">
+          <span class="target-shape" style="${getColorStyle(target.color)}">${target.getEmoji()}</span>
+          <div class="target-info">${boardPos}</div>
         </div>
-        <div class="target-info">
-          位置: (${position.x}, ${position.y})<br>
-          可达: ${eligibleColors.join(', ')}
-        </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
     
     this.elements.targetList.innerHTML = html;
     
