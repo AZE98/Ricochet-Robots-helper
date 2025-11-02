@@ -420,16 +420,28 @@
         new Robot('green', 8, 8)
       ];
       
-      const pathFinder = new PathFinder(board, robots);
-      const result = pathFinder.findPath('red', { x: 6, y: 6 });
+      // 查找终点位置
+      const targets = board.getAllTargets();
+      console.log('All targets:', targets.map(t => ({x:t.x, y:t.y, color:t.color, shape:t.shape})));
       
-      if (!result.success) throw new Error(`路径搜索失败: ${result.message}`);
+      if (targets.length === 0) {
+        throw new Error('No targets found!');
+      }
+      
+      const target = targets[0];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.findPath('red', { x: target.x, y: target.y });
+      
+      console.log('Path search result:', result);
+      
+      if (!result.success) throw new Error(`路径搜索失败: ${result.message}，目标(${target.x},${target.y})`);
       if (result.steps <= 0) throw new Error('步数应该大于0');
       if (!result.path || result.path.length === 0) throw new Error('路径不应为空');
       
       return {
         result,
-        message: `找到路径，${result.steps}步，探索${result.statesExplored}个状态，耗时${result.time.toFixed(2)}ms`
+        message: `找到路径到(${target.x},${target.y})，${result.steps}步，探索${result.statesExplored}个状态，耗时${result.time.toFixed(2)}ms`
       };
     });
     
@@ -480,34 +492,40 @@
     test('分光镜折射 - 异色棋子', () => {
       const { board } = createPrismTestBoard();
       const robots = [
-        new Robot('red', 0, 3), // 红色棋子
+        new Robot('red', 4, 0), // 红色棋子，调整位置使其能遇到旋转后的分光镜
         new Robot('yellow', 8, 0),
         new Robot('blue', 0, 8),
         new Robot('green', 8, 8)
       ];
       
-      // 检查分光镜位置
-      const prismCell = board.getCell(3, 3);
-      console.log('Cell at (3,3):', prismCell);
-      if (prismCell) {
-        console.log('Has prism:', prismCell.hasPrism());
-        if (prismCell.hasPrism()) {
-          console.log('Prism:', prismCell.prism);
+      // 小棋盘分光镜原始位置(3,3)，旋转180度后变成(4,4)
+      // 检查分光镜实际位置
+      let prismFound = null;
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const cell = board.getCell(x, y);
+          if (cell && cell.hasPrism()) {
+            console.log(`Found prism at (${x},${y}):`, cell.prism);
+            prismFound = {x, y, prism: cell.prism};
+          }
         }
       }
       
-      // 分光镜在(3,3)，颜色是yellow，方向是\
-      // 红色棋子从(0,3)向右移动，会被折射
+      if (!prismFound) {
+        throw new Error('No prism found in board!');
+      }
+      
+      // 红色棋子从(4,0)向下移动，会在(4,4)遇到分光镜并被折射
       const pathFinder = new PathFinder(board, robots);
       const result = pathFinder.simulateMove(
-        { color: 'red', x: 0, y: 3 },
-        'right',
+        { color: 'red', x: 4, y: 0 },
+        'down',
         robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
       );
       
       console.log('Refraction test result:', result);
       
-      // 红色遇到黄色分光镜\：right -> down
+      // 红色遇到黄色分光镜（旋转后）：应该被折射
       if (!result.moved) throw new Error('应该能够移动');
       if (result.segments.length < 2) {
         throw new Error(`应该有多个移动段（折射），实际${result.segments.length}段: ${JSON.stringify(result.segments)}`);
@@ -515,26 +533,43 @@
       
       return {
         result,
-        message: `红色棋子被黄色分光镜折射，${result.segments.length}个移动段`
+        message: `红色棋子被黄色分光镜折射，${result.segments.length}个移动段，分光镜在(${prismFound.x},${prismFound.y})`
       };
     });
     
     // 测试9: 分光镜折射（同色）
     test('分光镜折射 - 同色棋子直通', () => {
       const { board } = createPrismTestBoard();
+      
+      // 找到分光镜位置
+      let prismPos = null;
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const cell = board.getCell(x, y);
+          if (cell && cell.hasPrism() && cell.prism.color === 'yellow') {
+            prismPos = {x, y};
+            break;
+          }
+        }
+        if (prismPos) break;
+      }
+      
+      if (!prismPos) {
+        throw new Error('Yellow prism not found!');
+      }
+      
       const robots = [
         new Robot('red', 8, 0),
-        new Robot('yellow', 0, 3), // 黄色棋子
+        new Robot('yellow', prismPos.x, 0), // 黄色棋子在分光镜正上方
         new Robot('blue', 0, 8),
         new Robot('green', 8, 8)
       ];
       
-      // 分光镜在(3,3)，颜色是yellow
-      // 黄色棋子从(0,3)向右移动，应该直通
+      // 黄色棋子向下移动，应该直通
       const pathFinder = new PathFinder(board, robots);
       const result = pathFinder.simulateMove(
-        { color: 'yellow', x: 0, y: 3 },
-        'right',
+        { color: 'yellow', x: prismPos.x, y: 0 },
+        'down',
         robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
       );
       
@@ -546,7 +581,7 @@
       
       return {
         result,
-        message: `黄色棋子遇到黄色分光镜直通，${result.segments.length}个移动段`
+        message: `黄色棋子遇到黄色分光镜直通，${result.segments.length}个移动段，分光镜在(${prismPos.x},${prismPos.y})`
       };
     });
     
@@ -560,17 +595,24 @@
         new Robot('green', 15, 15)
       ];
       
+      // 使用实际终点位置
+      const targets = board.getAllTargets();
+      if (targets.length === 0) {
+        throw new Error('No targets found!');
+      }
+      const target = targets[0];
+      
       const pathFinder = new PathFinder(board, robots);
       const startTime = performance.now();
-      const result = pathFinder.findPath('red', { x: 6, y: 6 });
+      const result = pathFinder.findPath('red', { x: target.x, y: target.y });
       const elapsed = performance.now() - startTime;
       
-      if (!result.success) throw new Error(`搜索失败: ${result.message}`);
+      if (!result.success) throw new Error(`搜索失败: ${result.message}，目标(${target.x},${target.y})`);
       if (elapsed > 1000) throw new Error(`搜索时间过长: ${elapsed}ms`);
       
       return {
         result,
-        message: `搜索完成，${result.statesExplored}个状态，耗时${elapsed.toFixed(2)}ms`
+        message: `搜索完成到(${target.x},${target.y})，${result.statesExplored}个状态，耗时${elapsed.toFixed(2)}ms`
       };
     });
     
