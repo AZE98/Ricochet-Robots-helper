@@ -8,9 +8,9 @@ import CONSTANTS from '../utils/Constants.js';
 export class BoardRenderer {
   /**
    * @param {HTMLCanvasElement} canvas - Canvas元素
-   * @param {Board} board - 棋盘对象
+   * @param {Board} board - 棋盘对象（可选）
    */
-  constructor(canvas, board) {
+  constructor(canvas, board = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.board = board;
@@ -20,13 +20,9 @@ export class BoardRenderer {
     this.wallWidth = 3;
     this.padding = 20;
     
-    // 计算canvas尺寸
-    this.canvasWidth = this.board.size * this.cellSize + this.padding * 2;
-    this.canvasHeight = this.board.size * this.cellSize + this.padding * 2;
-    
-    // 设置canvas尺寸
-    this.canvas.width = this.canvasWidth;
-    this.canvas.height = this.canvasHeight;
+    if (board) {
+      this.initCanvas();
+    }
     
     // 颜色配置
     this.colors = {
@@ -62,6 +58,33 @@ export class BoardRenderer {
     // 动画状态
     this.animating = false;
     this.currentAnimation = null;
+  }
+  
+  /**
+   * 初始化canvas尺寸
+   */
+  initCanvas() {
+    if (!this.board) {
+      // 使用默认尺寸
+      this.canvasWidth = CONSTANTS.LARGE_BOARD_SIZE * this.cellSize + this.padding * 2;
+      this.canvasHeight = CONSTANTS.LARGE_BOARD_SIZE * this.cellSize + this.padding * 2;
+    } else {
+      this.canvasWidth = this.board.size * this.cellSize + this.padding * 2;
+      this.canvasHeight = this.board.size * this.cellSize + this.padding * 2;
+    }
+    
+    // 设置canvas尺寸
+    this.canvas.width = this.canvasWidth;
+    this.canvas.height = this.canvasHeight;
+  }
+  
+  /**
+   * 设置棋盘
+   * @param {Board} board
+   */
+  setBoard(board) {
+    this.board = board;
+    this.initCanvas();
   }
   
   /**

@@ -92,7 +92,9 @@ class RicochetRobotsApp {
   }
   
   initCanvas() {
-    this.boardRenderer = new BoardRenderer(this.elements.canvas, null);
+    this.boardRenderer = new BoardRenderer(this.elements.canvas);
+    // 初始化默认大小的canvas
+    this.boardRenderer.initCanvas();
     console.log('[App] Canvas初始化完成');
   }
   
@@ -131,7 +133,7 @@ class RicochetRobotsApp {
       this.pathFinder = new PathFinder(this.game.board, this.game.robots);
       
       // 更新BoardRenderer
-      this.boardRenderer.board = this.game.board;
+      this.boardRenderer.setBoard(this.game.board);
       
       // 渲染
       this.render();
