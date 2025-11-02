@@ -52,33 +52,60 @@ class InteractiveGameConfigurator {
   }
   
   calculateCanvasSize() {
-    const mainLayout = document.querySelector('.main-layout');
-    if (!mainLayout) return;
+    const canvas = document.getElementById('mainBoard');
+    if (!canvas) return;
     
-    const rect = mainLayout.getBoundingClientRect();
-    const availableWidth = rect.width - 40; // 减去padding
-    const availableHeight = rect.height - 40;
+    const boardWrapper = canvas.parentElement;
+    if (!boardWrapper) return;
     
-    // 计算最大可用尺寸
-    let maxSize = Math.min(availableWidth, availableHeight);
+    // 获取board-wrapper的可用空间
+    const wrapperRect = boardWrapper.getBoundingClientRect();
+    
+    // 减去padding (20px * 2 = 40px)
+    const availableWidth = wrapperRect.width - 40;
+    const availableHeight = wrapperRect.height - 40;
+    
+    let maxSize;
     
     // 移动端特殊处理
     if (window.innerWidth <= 768) {
-      maxSize = Math.min(window.innerWidth - 30, window.innerHeight * 0.6);
+      // 移动端：考虑整个视口，留出足够空间给其他元素
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      
+      // 减去标题、说明、进度条等的高度（约150px）和padding
+      const maxHeight = viewportHeight * 0.5;
+      const maxWidth = viewportWidth - 40; // 左右各20px padding
+      
+      maxSize = Math.min(maxWidth, maxHeight);
+    } else {
+      // PC端：使用wrapper的可用空间
+      maxSize = Math.min(availableWidth, availableHeight);
     }
     
-    // 确保是40的倍数（16格）
+    // 确保至少有最小尺寸
+    maxSize = Math.max(maxSize, 200);
+    
+    // 计算cellSize，确保是整数
     this.cellSize = Math.floor(maxSize / 16);
     this.canvasSize = this.cellSize * 16;
     
-    console.log('[Configurator] Canvas尺寸:', this.canvasSize, 'Cell:', this.cellSize);
+    console.log('[Configurator] Canvas尺寸:', {
+      canvasSize: this.canvasSize,
+      cellSize: this.cellSize,
+      viewport: [window.innerWidth, window.innerHeight],
+      wrapper: [wrapperRect.width, wrapperRect.height]
+    });
     
-    // 设置canvas大小
-    const canvas = document.getElementById('mainBoard');
-    if (canvas) {
-      canvas.width = this.canvasSize;
-      canvas.height = this.canvasSize;
-    }
+    // 设置canvas的实际渲染尺寸
+    canvas.width = this.canvasSize;
+    canvas.height = this.canvasSize;
+    
+    // 设置canvas的显示尺寸（CSS）
+    canvas.style.width = this.canvasSize + 'px';
+    canvas.style.height = this.canvasSize + 'px';
+    canvas.style.maxWidth = '100%';
+    canvas.style.maxHeight = '100%';
   }
   
   async loadSmallBoards() {
@@ -161,9 +188,14 @@ class InteractiveGameConfigurator {
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
     
-    // 考虑canvas的缩放比例
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
+    // 由于我们设置了canvas.style.width/height = canvas.width/height
+    // 并且有maxWidth/maxHeight: 100%，所以需要考虑实际显示大小
+    const displayWidth = rect.width;
+    const displayHeight = rect.height;
+    
+    // 计算实际的缩放比例
+    const scaleX = this.canvasSize / displayWidth;
+    const scaleY = this.canvasSize / displayHeight;
     
     // 转换为canvas内部坐标
     const canvasX = clickX * scaleX;
@@ -174,10 +206,13 @@ class InteractiveGameConfigurator {
     const y = Math.floor(canvasY / this.cellSize);
     
     console.log('[Configurator] 点击:', {
-      click: [clickX, clickY],
-      canvas: [canvasX, canvasY],
+      click: [clickX.toFixed(1), clickY.toFixed(1)],
+      display: [displayWidth, displayHeight],
+      canvas: [canvasX.toFixed(1), canvasY.toFixed(1)],
+      canvasSize: this.canvasSize,
+      cellSize: this.cellSize,
       grid: [x, y],
-      scale: [scaleX, scaleY]
+      scale: [scaleX.toFixed(3), scaleY.toFixed(3)]
     });
     
     // 如果正在设置棋子
