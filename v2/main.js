@@ -103,9 +103,7 @@ class RicochetRobotsApp {
       gameCode: document.getElementById('gameCode'),
       loadGameBtn: document.getElementById('loadGameBtn'),
       randomGameBtn: document.getElementById('randomGameBtn'),
-      robotList: document.getElementById('robotList'),
       targetList: document.getElementById('targetList'),
-      statsGrid: document.getElementById('statsGrid'),
       historyList: document.getElementById('historyList'),
       solveBtn: document.getElementById('solveBtn'),
       resetBtn: document.getElementById('resetBtn'),
@@ -275,31 +273,11 @@ class RicochetRobotsApp {
     
     const state = this.game.getState();
     
-    // 更新机器人列表
-    this.updateRobotList();
-    
     // 更新终点列表
     this.updateTargetList();
     
-    // 更新统计
-    this.updateStats(state);
-    
     // 更新历史
     this.updateHistory(state);
-  }
-  
-  updateRobotList() {
-    const html = this.game.robots.map(robot => `
-      <div class="robot-item">
-        <div class="robot-icon ${robot.color}">${robot.color[0].toUpperCase()}</div>
-        <div>
-          <div>${robot.color}</div>
-          <div class="robot-pos">(${robot.x}, ${robot.y})</div>
-        </div>
-      </div>
-    `).join('');
-    
-    this.elements.robotList.innerHTML = html;
   }
   
   updateTargetList() {
@@ -862,16 +840,7 @@ class RicochetRobotsApp {
     this.elements.detailedSolution.innerHTML = html;
   }
   
-  updateStats(state) {
-    document.getElementById('statRound').textContent = state.currentRound;
-    document.getElementById('statSteps').textContent = state.totalSteps;
-    document.getElementById('statTargets').textContent = state.availableTargets.length;
-    
-    if (this.currentSolution) {
-      document.getElementById('statExplored').textContent = 
-        this.currentSolution.result.statesExplored;
-    }
-  }
+  // updateStats 方法已移除，因为统计面板已被隐藏
   
   updateHistory(state) {
     if (state.rounds.length === 0) {
