@@ -102,20 +102,15 @@ class QuickSolveApp {
     
     maxSize = Math.max(maxSize, 200);
     
-    // 使用整数cellSize
     this.cellSize = Math.floor(maxSize / 16);
     this.canvasSize = this.cellSize * 16;
     
-    // 关键修复：canvas的内部分辨率和CSS显示大小必须完全一致
-    // 不设置style.width/height，让canvas自然显示为其内部分辨率大小
     canvas.width = this.canvasSize;
     canvas.height = this.canvasSize;
-    
-    // 清除所有可能的CSS尺寸设置，让canvas使用其内部分辨率
-    canvas.style.width = '';
-    canvas.style.height = '';
-    canvas.style.maxWidth = '';
-    canvas.style.maxHeight = '';
+    canvas.style.width = this.canvasSize + 'px';
+    canvas.style.height = this.canvasSize + 'px';
+    canvas.style.maxWidth = '100%';
+    canvas.style.maxHeight = '100%';
   }
   
   initUI() {
@@ -193,64 +188,90 @@ class QuickSolveApp {
     const canvas = e.target;
     const rect = canvas.getBoundingClientRect();
     
-    // 最精确的方案：直接使用canvas的内部坐标系
-    // 1. 获取点击位置相对于viewport的坐标
-    const clientX = e.clientX;
-    const clientY = e.clientY;
+    // 获取点击位置相对于canvas显示区域的坐标
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
     
-    // 2. 获取canvas边界框的位置（包含边框）
-    const canvasLeft = rect.left;
-    const canvasTop = rect.top;
+    // 计算缩放比例：canvas内部分辨率 / 显示大小
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
     
-    // 3. 获取边框和padding宽度
-    const style = window.getComputedStyle(canvas);
-    const borderLeft = parseFloat(style.borderLeftWidth) || 0;
-    const borderTop = parseFloat(style.borderTopWidth) || 0;
-    const borderRight = parseFloat(style.borderRightWidth) || 0;
-    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
-    const paddingLeft = parseFloat(style.paddingLeft) || 0;
-    const paddingTop = parseFloat(style.paddingTop) || 0;
-    const paddingRight = parseFloat(style.paddingRight) || 0;
-    const paddingBottom = parseFloat(style.paddingBottom) || 0;
+    // 转换为canvas内部坐标
+    const canvasX = clickX * scaleX;
+    const canvasY = clickY * scaleY;
     
-    // 4. 计算相对于canvas内容区域的坐标（减去边框和padding）
-    const canvasContentX = clientX - canvasLeft - borderLeft - paddingLeft;
-    const canvasContentY = clientY - canvasTop - borderTop - paddingTop;
+    // 计算格子坐标（使用canvas.width而不是this.canvasSize）
+    const cellSize = canvas.width / 16;
+    const x = Math.floor(canvasX / cellSize);
+    const y = Math.floor(canvasY / cellSize);
     
-    // 5. 计算内容区域的实际尺寸（减去边框和padding）
-    const contentWidth = rect.width - borderLeft - borderRight - paddingLeft - paddingRight;
-    const contentHeight = rect.height - borderTop - borderBottom - paddingTop - paddingBottom;
-    
-    // 6. 计算格子坐标（基于显示尺寸）
-    const cellWidth = contentWidth / 16;
-    const cellHeight = contentHeight / 16;
-    const x = Math.floor(canvasContentX / cellWidth);
-    const y = Math.floor(canvasContentY / cellHeight);
-    
-    // 调试日志
+    // 详细调试日志
     if (this.phase === 'robot') {
-      console.log('[Click Debug - With Padding]', {
-        '1. 点击位置': `(${clientX.toFixed(2)}, ${clientY.toFixed(2)})`,
-        '2. Canvas位置': `left=${canvasLeft.toFixed(2)}, top=${canvasTop.toFixed(2)}`,
-        '3. Canvas尺寸': `${rect.width.toFixed(2)} x ${rect.height.toFixed(2)}`,
-        '4. 边框': `L:${borderLeft} T:${borderTop} R:${borderRight} B:${borderBottom}`,
-        '5. Padding': `L:${paddingLeft} T:${paddingTop} R:${paddingRight} B:${paddingBottom}`,
-        '6. 内容区坐标': `(${canvasContentX.toFixed(2)}, ${canvasContentY.toFixed(2)})`,
-        '7. 内容区尺寸': `${contentWidth.toFixed(2)} x ${contentHeight.toFixed(2)}`,
-        '8. 格子大小': `${cellWidth.toFixed(2)} x ${cellHeight.toFixed(2)}`,
-        '9. 格子坐标': `(${x}, ${y})`,
-        '计算': `(${clientX.toFixed(2)} - ${canvasLeft.toFixed(2)} - ${borderLeft} - ${paddingLeft}) / ${cellWidth.toFixed(2)} = ${canvasContentX.toFixed(2)} / ${cellWidth.toFixed(2)} = ${(canvasContentX / cellWidth).toFixed(4)} → ${x}`
-      });
+      console.group('🖱️ 点击调试信息');
       
-      // 可视化
-      this.visualizeClick(canvasContentX, canvasContentY, x, y, cellWidth);
+      console.log('📍 1. 原始点击位置 (相对于viewport):');
+      console.log(`   clientX: ${e.clientX.toFixed(2)}px`);
+      console.log(`   clientY: ${e.clientY.toFixed(2)}px`);
+      
+      console.log('\n📐 2. Canvas位置和尺寸:');
+      console.log(`   rect.left: ${rect.left.toFixed(2)}px`);
+      console.log(`   rect.top: ${rect.top.toFixed(2)}px`);
+      console.log(`   rect.width: ${rect.width.toFixed(2)}px (显示宽度)`);
+      console.log(`   rect.height: ${rect.height.toFixed(2)}px (显示高度)`);
+      console.log(`   canvas.width: ${canvas.width}px (内部分辨率)`);
+      console.log(`   canvas.height: ${canvas.height}px (内部分辨率)`);
+      
+      console.log('\n🎯 3. 相对于Canvas的点击位置:');
+      console.log(`   clickX = ${e.clientX.toFixed(2)} - ${rect.left.toFixed(2)} = ${clickX.toFixed(2)}px`);
+      console.log(`   clickY = ${e.clientY.toFixed(2)} - ${rect.top.toFixed(2)} = ${clickY.toFixed(2)}px`);
+      
+      console.log('\n🔢 4. 缩放比例计算:');
+      console.log(`   scaleX = ${canvas.width} / ${rect.width.toFixed(2)} = ${scaleX.toFixed(4)}`);
+      console.log(`   scaleY = ${canvas.height} / ${rect.height.toFixed(2)} = ${scaleY.toFixed(4)}`);
+      
+      console.log('\n🎨 5. Canvas内部坐标:');
+      console.log(`   canvasX = ${clickX.toFixed(2)} × ${scaleX.toFixed(4)} = ${canvasX.toFixed(2)}px`);
+      console.log(`   canvasY = ${clickY.toFixed(2)} × ${scaleY.toFixed(4)} = ${canvasY.toFixed(2)}px`);
+      
+      console.log('\n📏 6. 格子坐标计算:');
+      console.log(`   cellSize = ${canvas.width} / 16 = ${cellSize.toFixed(2)}px`);
+      console.log(`   gridX = floor(${canvasX.toFixed(2)} / ${cellSize.toFixed(2)}) = floor(${(canvasX/cellSize).toFixed(4)}) = ${x}`);
+      console.log(`   gridY = floor(${canvasY.toFixed(2)} / ${cellSize.toFixed(2)}) = floor(${(canvasY/cellSize).toFixed(4)}) = ${y}`);
+      
+      console.log('\n✅ 7. 最终结果:');
+      console.log(`   格子坐标: (${x}, ${y})`);
+      
+      // 计算格子的边界
+      const cellLeft = x * cellSize;
+      const cellRight = (x + 1) * cellSize;
+      const cellTop = y * cellSize;
+      const cellBottom = (y + 1) * cellSize;
+      const cellCenterX = (cellLeft + cellRight) / 2;
+      const cellCenterY = (cellTop + cellBottom) / 2;
+      
+      console.log(`   格子范围: X[${cellLeft.toFixed(2)}, ${cellRight.toFixed(2)}], Y[${cellTop.toFixed(2)}, ${cellBottom.toFixed(2)}]`);
+      console.log(`   格子中心: (${cellCenterX.toFixed(2)}, ${cellCenterY.toFixed(2)})`);
+      console.log(`   点击偏移: X偏移=${(canvasX - cellCenterX).toFixed(2)}px, Y偏移=${(canvasY - cellCenterY).toFixed(2)}px`);
+      
+      // 判断点击在格子的哪个区域
+      const relX = (canvasX - cellLeft) / cellSize;
+      const relY = (canvasY - cellTop) / cellSize;
+      let region = '';
+      if (relY < 0.5) {
+        region = relX < 0.5 ? '左上角' : '右上角';
+      } else {
+        region = relX < 0.5 ? '左下角' : '右下角';
+      }
+      console.log(`   点击区域: ${region} (相对位置: ${(relX*100).toFixed(1)}%, ${(relY*100).toFixed(1)}%)`);
+      
+      console.groupEnd();
+      
+      // 可视化点击位置
+      this.visualizeClick(canvasX, canvasY, x, y, cellSize);
     }
     
     // 边界检查
-    if (x < 0 || x >= 16 || y < 0 || y >= 16) {
-      console.warn('点击超出边界:', x, y);
-      return;
-    }
+    if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
     
     if (this.phase === 'config') {
       this.handleConfigClick(x, y);
@@ -259,6 +280,70 @@ class QuickSolveApp {
     } else if (this.phase === 'target') {
       this.handleTargetClick(x, y);
     }
+  }
+  
+  visualizeClick(canvasX, canvasY, gridX, gridY, cellSize) {
+    const canvas = document.getElementById('mainBoard');
+    const ctx = canvas.getContext('2d');
+    
+    // 保存当前状态
+    ctx.save();
+    
+    // 绘制点击位置（红色十字）
+    ctx.strokeStyle = 'red';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 4;
+    ctx.beginPath();
+    ctx.moveTo(canvasX - 15, canvasY);
+    ctx.lineTo(canvasX + 15, canvasY);
+    ctx.moveTo(canvasX, canvasY - 15);
+    ctx.lineTo(canvasX, canvasY + 15);
+    ctx.stroke();
+    
+    // 绘制点击位置的圆圈
+    ctx.beginPath();
+    ctx.arc(canvasX, canvasY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'red';
+    ctx.fill();
+    
+    // 绘制计算出的格子（绿色边框）
+    ctx.strokeStyle = 'lime';
+    ctx.lineWidth = 4;
+    ctx.shadowColor = 'rgba(0,255,0,0.5)';
+    ctx.shadowBlur = 6;
+    ctx.strokeRect(
+      gridX * cellSize,
+      gridY * cellSize,
+      cellSize,
+      cellSize
+    );
+    
+    // 绘制格子中心（蓝色圆点）
+    const centerX = (gridX + 0.5) * cellSize;
+    const centerY = (gridY + 0.5) * cellSize;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 8, 0, Math.PI * 2);
+    ctx.fillStyle = 'blue';
+    ctx.fill();
+    
+    // 添加文字标签
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'white';
+    ctx.strokeStyle = 'black';
+    ctx.lineWidth = 3;
+    ctx.font = 'bold 20px sans-serif';
+    const text = `(${gridX},${gridY})`;
+    ctx.strokeText(text, canvasX + 20, canvasY - 10);
+    ctx.fillText(text, canvasX + 20, canvasY - 10);
+    
+    // 恢复状态
+    ctx.restore();
+    
+    // 1.5秒后清除可视化
+    setTimeout(() => {
+      this.renderMainBoard();
+    }, 1500);
   }
   
   handleConfigClick(x, y) {
@@ -305,56 +390,6 @@ class QuickSolveApp {
     if (allSet) {
       this.startTargetPhase();
     }
-  }
-  
-  visualizeClick(contentX, contentY, gridX, gridY, displayCellSize) {
-    const canvas = document.getElementById('mainBoard');
-    const ctx = canvas.getContext('2d');
-    
-    // 保存当前状态
-    ctx.save();
-    
-    // 计算canvas内部坐标系的缩放比例
-    const scaleX = canvas.width / (displayCellSize * 16);
-    const scaleY = canvas.height / (displayCellSize * 16);
-    
-    // 转换到canvas内部坐标
-    const internalX = contentX * scaleX;
-    const internalY = contentY * scaleY;
-    const internalCellSize = canvas.width / 16;
-    
-    // 绘制点击位置（红色十字）
-    ctx.strokeStyle = 'red';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(internalX - 10, internalY);
-    ctx.lineTo(internalX + 10, internalY);
-    ctx.moveTo(internalX, internalY - 10);
-    ctx.lineTo(internalX, internalY + 10);
-    ctx.stroke();
-    
-    // 绘制计算出的格子（绿色边框）
-    ctx.strokeStyle = 'lime';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(
-      gridX * internalCellSize,
-      gridY * internalCellSize,
-      internalCellSize,
-      internalCellSize
-    );
-    
-    // 添加文字标签
-    ctx.fillStyle = 'red';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.fillText(`(${gridX},${gridY})`, internalX + 15, internalY - 5);
-    
-    // 恢复状态
-    ctx.restore();
-    
-    // 1秒后清除可视化
-    setTimeout(() => {
-      this.renderMainBoard();
-    }, 1000);
   }
   
   handleTargetClick(x, y) {
