@@ -305,6 +305,20 @@ class RicochetRobotsApp {
   updateTargetList() {
     const targets = this.game.getAvailableTargets();
     
+    console.log('[App] 更新终点列表:', {
+      totalTargets: this.game.board.getAllTargets().length,
+      availableTargets: targets.length,
+      occupiedPositions: this.game.robots.map(r => `(${r.x},${r.y})`),
+      usedTargets: this.game.rounds.map(r => r.targetInfo.id),
+      targets: targets.map(t => ({
+        id: t.target.id,
+        name: t.displayName,
+        pos: `(${t.position.x},${t.position.y})`,
+        color: t.target.color,
+        shape: t.target.shape
+      }))
+    });
+    
     if (targets.length === 0) {
       this.elements.targetList.innerHTML = '<div class="loading">没有可用终点</div>';
       return;

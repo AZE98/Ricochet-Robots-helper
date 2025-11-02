@@ -88,22 +88,72 @@ export class Game {
   
   /**
    * 获取当前可用的终点列表
+   * 过滤规则：
+   * 1. 终点位置没有棋子占据
+   * 2. 终点未在历史中被选择过
+   * 排序规则：
+   * 1. 颜色：rainbow > red > yellow > blue > green
+   * 2. 形状：circle > triangle > square > hexagon
    * @returns {Array<Object>}
    */
   getAvailableTargets() {
-    return this.board.getAllTargets().map(target => {
-      // 找到可以到达此终点的棋子
-      const eligibleRobots = this.robots.filter(robot => 
-        target.canAccept(robot.color)
-      );
+    // 获取所有已使用的终点ID
+    const usedTargetIds = new Set(this.rounds.map(round => round.targetInfo.id));
+    
+    // 获取所有棋子占据的位置
+    const occupiedPositions = new Set(
+      this.robots.map(robot => `${robot.x},${robot.y}`)
+    );
+    
+    // 过滤终点
+    const availableTargets = this.board.getAllTargets()
+      .filter(target => {
+        // 1. 终点位置没有棋子
+        const posKey = `${target.x},${target.y}`;
+        if (occupiedPositions.has(posKey)) {
+          return false;
+        }
+        
+        // 2. 终点未被使用过
+        if (usedTargetIds.has(target.id)) {
+          return false;
+        }
+        
+        return true;
+      })
+      .map(target => {
+        // 找到可以到达此终点的棋子
+        const eligibleRobots = this.robots.filter(robot => 
+          target.canAccept(robot.color)
+        );
+        
+        return {
+          target: target,
+          eligibleColors: eligibleRobots.map(r => r.color),
+          displayName: target.getDisplayName(),
+          position: { x: target.x, y: target.y }
+        };
+      });
+    
+    // 排序：先按颜色，再按形状
+    const colorOrder = { rainbow: 0, red: 1, yellow: 2, blue: 3, green: 4 };
+    const shapeOrder = { circle: 0, triangle: 1, square: 2, hexagon: 3 };
+    
+    availableTargets.sort((a, b) => {
+      // 首先按颜色排序
+      const colorA = colorOrder[a.target.color] ?? 999;
+      const colorB = colorOrder[b.target.color] ?? 999;
+      if (colorA !== colorB) {
+        return colorA - colorB;
+      }
       
-      return {
-        target: target,
-        eligibleColors: eligibleRobots.map(r => r.color),
-        displayName: target.getDisplayName(),
-        position: { x: target.x, y: target.y }
-      };
+      // 颜色相同，按形状排序
+      const shapeA = shapeOrder[a.target.shape] ?? 999;
+      const shapeB = shapeOrder[b.target.shape] ?? 999;
+      return shapeA - shapeB;
     });
+    
+    return availableTargets;
   }
   
   /**
