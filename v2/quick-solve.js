@@ -367,7 +367,7 @@ class QuickSolveApp {
     
     // 应用旋转变换坐标的辅助函数
     const rotateCoord = (x, y) => {
-      return Rotator.rotateCoordinate(x, y, rotation, 8);
+      return Rotator.rotatePoint(x, y, rotation, 8);
     };
     
     // 旋转墙壁方向
