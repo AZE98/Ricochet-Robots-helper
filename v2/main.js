@@ -10,6 +10,7 @@ import { Game } from './src/core/Game.js';
 import { PathFinder } from './src/algorithm/PathFinder.js';
 import { BoardRenderer } from './src/ui/BoardRenderer.js';
 import { Encoder } from './src/utils/Encoder.js';
+import { CONSTANTS } from './src/utils/Constants.js';
 
 class RicochetRobotsApp {
   constructor() {
@@ -197,11 +198,14 @@ class RicochetRobotsApp {
       this.game = new Game(code, this.smallBoards);
       this.game.start();
       
-      // 创建PathFinder（启用调试）
-      this.pathFinder = new PathFinder(this.game.board, this.game.robots, true);
+      // 创建PathFinder
+      this.pathFinder = new PathFinder(this.game.board, this.game.robots);
       
       // 更新BoardRenderer
       this.boardRenderer.setBoard(this.game.board);
+      
+      // 输出详细的棋盘数据用于调试
+      this.logBoardDebugInfo();
       
       // 渲染
       this.render();
@@ -333,21 +337,6 @@ class RicochetRobotsApp {
     this.showMessage('正在搜索路径...', 'info');
     this.elements.solveBtn.disabled = true;
     
-    // 调试：显示棋盘上所有分光镜
-    console.log('[App] === 棋盘上的所有分光镜 ===');
-    let prismCount = 0;
-    for (let y = 0; y < this.game.board.size; y++) {
-      for (let x = 0; x < this.game.board.size; x++) {
-        const cell = this.game.board.getCell(x, y);
-        if (cell && cell.hasPrism()) {
-          prismCount++;
-          console.log(`  [${prismCount}] 位置(${x},${y}): 方向=${cell.prism.direction}, 颜色=${cell.prism.color}`);
-        }
-      }
-    }
-    console.log(`[App] 总共 ${prismCount} 个分光镜`);
-    console.log('[App] ========================');
-    
     // 找到可以到达此终点的棋子
     const eligibleRobots = this.game.robots.filter(r => 
       this.selectedTarget.canAccept(r.color)
@@ -403,6 +392,123 @@ class RicochetRobotsApp {
   }
   
   
+  
+  
+  // ========== 调试日志方法 ==========
+  
+  logBoardDebugInfo() {
+    console.log('\n' + '='.repeat(80));
+    console.log('📋 棋盘完整数据调试信息');
+    console.log('='.repeat(80));
+    
+    // 1. 基本信息
+    console.log('\n【1. 基本信息】');
+    console.log(`  棋盘大小: ${this.game.board.size}x${this.game.board.size}`);
+    console.log(`  小棋盘配置:`, this.game.board.config);
+    
+    // 2. 棋子信息
+    console.log('\n【2. 棋子位置】');
+    this.game.robots.forEach(robot => {
+      console.log(`  ${robot.color}棋子: (${robot.x}, ${robot.y})`);
+    });
+    
+    // 3. 终点信息
+    console.log('\n【3. 终点列表】');
+    const allTargets = this.game.board.targets;
+    console.log(`  总共 ${allTargets.length} 个终点`);
+    allTargets.forEach((target, index) => {
+      console.log(`  [${index + 1}] ${target.getDisplayName()} 位置(${target.x}, ${target.y})`);
+      console.log(`      形状=${target.shape}, 颜色=${target.color || 'rainbow'}`);
+    });
+    
+    // 4. 分光镜信息
+    console.log('\n【4. 分光镜列表】');
+    let prismCount = 0;
+    const prisms = [];
+    for (let y = 0; y < this.game.board.size; y++) {
+      for (let x = 0; x < this.game.board.size; x++) {
+        const cell = this.game.board.getCell(x, y);
+        if (cell && cell.hasPrism()) {
+          prismCount++;
+          prisms.push({
+            x, y,
+            direction: cell.prism.direction,
+            color: cell.prism.color
+          });
+        }
+      }
+    }
+    console.log(`  总共 ${prismCount} 个分光镜`);
+    prisms.forEach((prism, index) => {
+      console.log(`  [${index + 1}] 位置(${prism.x}, ${prism.y}): 方向=${prism.direction}, 颜色=${prism.color}`);
+    });
+    
+    // 5. 墙壁统计
+    console.log('\n【5. 墙壁统计】');
+    let wallCount = 0;
+    const wallSample = [];
+    for (let y = 0; y < this.game.board.size; y++) {
+      for (let x = 0; x < this.game.board.size; x++) {
+        const cell = this.game.board.getCell(x, y);
+        if (cell) {
+          ['top', 'right', 'bottom', 'left'].forEach(side => {
+            if (cell.walls[side]) {
+              wallCount++;
+              if (wallSample.length < 10) {
+                wallSample.push({ x, y, side });
+              }
+            }
+          });
+        }
+      }
+    }
+    console.log(`  总墙壁数: ${wallCount} 段`);
+    console.log(`  墙壁示例 (前10个):`);
+    wallSample.forEach(w => {
+      console.log(`    位置(${w.x}, ${w.y}) ${w.side}侧`);
+    });
+    
+    // 6. 中央区域
+    console.log('\n【6. 中央禁区】');
+    const blocked = CONSTANTS.CENTRAL_BLOCKED;
+    console.log(`  禁区坐标: (${blocked.x}, ${blocked.y}) 大小 ${blocked.width}x${blocked.height}`);
+    
+    // 7. 格子采样（显示几个关键位置的详细信息）
+    console.log('\n【7. 关键格子详情】');
+    const samplePositions = [
+      { x: 0, y: 0, name: '左上角' },
+      { x: 15, y: 0, name: '右上角' },
+      { x: 0, y: 15, name: '左下角' },
+      { x: 15, y: 15, name: '右下角' },
+      { x: 7, y: 7, name: '中央左上' },
+      { x: 8, y: 8, name: '中央右下' }
+    ];
+    
+    samplePositions.forEach(pos => {
+      const cell = this.game.board.getCell(pos.x, pos.y);
+      if (cell) {
+        const walls = ['top', 'right', 'bottom', 'left']
+          .filter(side => cell.walls[side])
+          .join(', ') || '无';
+        console.log(`  ${pos.name}(${pos.x}, ${pos.y}):`);
+        console.log(`    墙壁: ${walls}`);
+        console.log(`    分光镜: ${cell.hasPrism() ? `${cell.prism.direction} ${cell.prism.color}` : '无'}`);
+        console.log(`    终点: ${cell.hasTarget() ? cell.target.getDisplayName() : '无'}`);
+      }
+    });
+    
+    // 8. 路径搜索器状态
+    console.log('\n【8. PathFinder状态】');
+    console.log(`  初始化: ${this.pathFinder ? '✓' : '✗'}`);
+    if (this.pathFinder) {
+      console.log(`  棋盘引用: ${this.pathFinder.board ? '✓' : '✗'}`);
+      console.log(`  棋子数量: ${this.pathFinder.robots.length}`);
+    }
+    
+    console.log('\n' + '='.repeat(80));
+    console.log('📋 调试信息输出完毕');
+    console.log('='.repeat(80) + '\n');
+  }
   
   // ========== 动画控制方法 ==========
   
