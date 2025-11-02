@@ -51,15 +51,10 @@ export class SmallBoard {
       }
     }
     
-    // 设置边界墙壁
-    for (let i = 0; i < this.size; i++) {
-      cells[0][i].setWall('top', true);           // 上边界
-      cells[this.size - 1][i].setWall('bottom', true);  // 下边界
-      cells[i][0].setWall('left', true);          // 左边界
-      cells[i][this.size - 1].setWall('right', true);   // 右边界
-    }
+    // 注意：不自动设置边界墙壁，由JSON数据完全控制
+    // 小地图会被旋转和拼接，边界墙壁应该在JSON中明确定义
     
-    // 设置内部墙壁
+    // 设置内部墙壁（从JSON数据）
     if (face.walls) {
       face.walls.forEach(wallData => {
         const cell = cells[wallData.y][wallData.x];
