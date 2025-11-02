@@ -283,6 +283,35 @@
       padding: 15px;
       margin-bottom: 15px;
       border: 2px solid #dee2e6;
+      transition: all 0.3s;
+    }
+    
+    .robot-item.disabled {
+      opacity: 0.6;
+      background: #e9ecef;
+    }
+    
+    .config-warning {
+      background: #fff3cd;
+      color: #856404;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin: 10px 0;
+      font-size: 12px;
+      text-align: center;
+      border: 1px solid #ffeaa7;
+    }
+    
+    .board-preview-container {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    
+    .board-preview-canvas {
+      border: 2px solid #dee2e6;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
 
     .robot-header {

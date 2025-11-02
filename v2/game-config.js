@@ -74,16 +74,20 @@ class GameConfigurator {
           <div class="board-header">
             <div class="board-color-badge ${board.color}"></div>
             <strong>棋盘 ${board.id} - ${colorNames[board.color]}</strong>
-            <button class="preview-btn" data-board-id="${board.id}" title="预览">👁️</button>
           </div>
           <div style="font-size: 12px; color: #6c757d; margin-bottom: 8px;">
             墙壁: ${board.faces[0]?.walls?.length || 0} / ${board.faces[1]?.walls?.length || 0}<br>
             分光镜: ${board.faces[0]?.prisms?.length || 0} / ${board.faces[1]?.prisms?.length || 0}<br>
             终点: ${board.faces[0]?.targets?.length || 0} / ${board.faces[1]?.targets?.length || 0}
           </div>
+          
           <div class="face-selector">
             <button class="face-btn active" data-face="0">正面 A</button>
             <button class="face-btn" data-face="1">背面 B</button>
+          </div>
+          
+          <div class="board-preview-container">
+            <canvas class="board-preview-canvas" width="160" height="160" data-board-id="${board.id}"></canvas>
           </div>
         </div>
       `;
@@ -91,13 +95,10 @@ class GameConfigurator {
 
     container.innerHTML = html;
     
-    // 绑定预览按钮
-    container.querySelectorAll('.preview-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const boardId = parseInt(btn.dataset.boardId);
-        this.showBoardPreview(boardId);
-      });
+    // 初始渲染所有预览（正面A）
+    this.smallBoards.forEach((board, index) => {
+      const canvas = container.querySelector(`.board-preview-canvas[data-board-id="${board.id}"]`);
+      this.renderSmallPreview(canvas, board, 0, 0);
     });
     
     // 绑定面选择
@@ -105,8 +106,16 @@ class GameConfigurator {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const item = btn.closest('.small-board-item');
+        const boardId = parseInt(item.dataset.boardId);
+        const board = this.smallBoards.find(b => b.id === boardId);
+        
         item.querySelectorAll('.face-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
+        
+        // 更新预览
+        const faceId = parseInt(btn.dataset.face);
+        const canvas = item.querySelector('.board-preview-canvas');
+        this.renderSmallPreview(canvas, board, faceId, 0);
       });
     });
 
@@ -126,15 +135,26 @@ class GameConfigurator {
       blue: '蓝色',
       green: '绿色'
     };
+    
+    // 检查是否已配置完所有4个小棋盘
+    const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+    const allConfigured = positions.every(pos => this.boardConfig[pos] !== null);
 
     const html = colors.map(color => {
       const pos = this.robotPositions[color];
+      const disabled = !allConfigured;
+      
       return `
-        <div class="robot-item">
+        <div class="robot-item ${disabled ? 'disabled' : ''}">
           <div class="robot-header">
             <div class="robot-icon ${color}">${color[0].toUpperCase()}</div>
             <strong>${colorNames[color]}棋子</strong>
           </div>
+          ${!allConfigured ? `
+            <div class="config-warning">
+              ⚠️ 请先配置所有4个小棋盘
+            </div>
+          ` : ''}
           <div class="position-inputs">
             <div class="input-group">
               <label>X 坐标</label>
@@ -143,7 +163,8 @@ class GameConfigurator {
                      max="15" 
                      value="${pos.x}"
                      data-robot="${color}"
-                     data-coord="x">
+                     data-coord="x"
+                     ${disabled ? 'disabled' : ''}>
             </div>
             <div class="input-group">
               <label>Y 坐标</label>
@@ -152,13 +173,16 @@ class GameConfigurator {
                      max="15" 
                      value="${pos.y}"
                      data-robot="${color}"
-                     data-coord="y">
+                     data-coord="y"
+                     ${disabled ? 'disabled' : ''}>
             </div>
           </div>
           <div style="margin-top: 10px;">
-            <button class="btn btn-secondary" style="width: 100%; padding: 8px; font-size: 13px;" 
+            <button class="btn btn-secondary" 
+                    style="width: 100%; padding: 8px; font-size: 13px;" 
                     data-robot="${color}" 
-                    onclick="window.configurator.selectRobotPosition('${color}')">
+                    onclick="window.configurator.selectRobotPosition('${color}')"
+                    ${disabled ? 'disabled' : ''}>
               📍 点击棋盘选择位置
             </button>
           </div>
@@ -168,25 +192,36 @@ class GameConfigurator {
 
     container.innerHTML = html;
 
-    // 绑定输入事件
-    container.querySelectorAll('input').forEach(input => {
-      input.addEventListener('change', (e) => {
-        const robot = e.target.dataset.robot;
-        const coord = e.target.dataset.coord;
-        const value = parseInt(e.target.value);
-        
-        if (value >= 0 && value <= 15) {
-          this.robotPositions[robot][coord] = value;
-          console.log(`[Configurator] ${robot}棋子位置更新:`, this.robotPositions[robot]);
-        } else {
-          e.target.value = this.robotPositions[robot][coord];
-        }
+    // 绑定输入事件（只在启用时）
+    if (allConfigured) {
+      container.querySelectorAll('input').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const robot = e.target.dataset.robot;
+          const coord = e.target.dataset.coord;
+          const value = parseInt(e.target.value);
+          
+          if (value >= 0 && value <= 15) {
+            this.robotPositions[robot][coord] = value;
+            console.log(`[Configurator] ${robot}棋子位置更新:`, this.robotPositions[robot]);
+          } else {
+            e.target.value = this.robotPositions[robot][coord];
+          }
+        });
       });
-    });
+    }
   }
   
   selectRobotPosition(color) {
     console.log('[Configurator] 选择棋子位置:', color);
+    
+    // 检查是否已配置完所有小棋盘
+    const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+    const allConfigured = positions.every(pos => this.boardConfig[pos] !== null);
+    
+    if (!allConfigured) {
+      this.showMessage('请先配置所有4个小棋盘！', 'warning');
+      return;
+    }
     
     // 创建模态框with 16x16棋盘
     const modal = document.createElement('div');
@@ -213,13 +248,16 @@ class GameConfigurator {
     const cellSize = 40;
     const size = 16;
     
-    // 绘制16x16棋盘
+    // 绘制16x16棋盘（包含已配置的小棋盘）
     const drawBoard = (highlightX = null, highlightY = null) => {
       // 背景
       ctx.fillStyle = '#FFFCF6';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
-      // 网格
+      // 绘制已配置的4个小棋盘
+      this.renderConfiguredBoards(ctx, cellSize);
+      
+      // 网格（在棋盘上层）
       ctx.strokeStyle = '#d4b89a';
       ctx.lineWidth = 1;
       for (let i = 0; i <= size; i++) {
@@ -234,8 +272,8 @@ class GameConfigurator {
         ctx.stroke();
       }
       
-      // 中央禁区
-      ctx.fillStyle = 'rgba(200, 200, 200, 0.3)';
+      // 中央禁区高亮
+      ctx.fillStyle = 'rgba(255, 0, 0, 0.1)';
       ctx.fillRect(7 * cellSize, 7 * cellSize, 2 * cellSize, 2 * cellSize);
       
       // 已有的棋子位置
@@ -253,17 +291,28 @@ class GameConfigurator {
         const y = pos.y * cellSize + cellSize / 2;
         
         ctx.fillStyle = colorMap[c];
-        ctx.globalAlpha = c === color ? 0.3 : 0.6;
+        ctx.globalAlpha = c === color ? 0.3 : 0.8;
         ctx.beginPath();
         ctx.arc(x, y, cellSize / 3, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
+        
+        // 添加字母标识
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 16px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c[0].toUpperCase(), x, y);
       });
       
       // 高亮当前悬停位置
       if (highlightX !== null && highlightY !== null) {
-        ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+        ctx.fillStyle = 'rgba(102, 126, 234, 0.3)';
         ctx.fillRect(highlightX * cellSize, highlightY * cellSize, cellSize, cellSize);
+        
+        ctx.strokeStyle = '#667eea';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(highlightX * cellSize, highlightY * cellSize, cellSize, cellSize);
       }
     };
     
@@ -316,6 +365,144 @@ class GameConfigurator {
         modal.remove();
       }
     });
+  }
+  
+  renderConfiguredBoards(ctx, cellSize) {
+    const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+    const offsets = {
+      topLeft: { x: 0, y: 0 },
+      topRight: { x: 8, y: 0 },
+      bottomLeft: { x: 0, y: 8 },
+      bottomRight: { x: 8, y: 8 }
+    };
+    const rotations = {
+      topLeft: 180,
+      topRight: 270,
+      bottomLeft: 90,
+      bottomRight: 0
+    };
+    
+    positions.forEach(position => {
+      const config = this.boardConfig[position];
+      if (!config) return;
+      
+      const board = this.smallBoards.find(b => b.id === config.boardId);
+      if (!board) return;
+      
+      const face = board.faces[config.faceId];
+      if (!face) return;
+      
+      const offset = offsets[position];
+      const rotation = rotations[position];
+      
+      ctx.save();
+      
+      // 移动到小棋盘中心并旋转
+      const centerX = (offset.x + 4) * cellSize;
+      const centerY = (offset.y + 4) * cellSize;
+      ctx.translate(centerX, centerY);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.translate(-centerX, -centerY);
+      
+      // 绘制小棋盘元素（偏移到正确位置）
+      this.drawBoardElementsWithOffset(ctx, face, cellSize, offset.x, offset.y);
+      
+      ctx.restore();
+    });
+  }
+  
+  drawBoardElementsWithOffset(ctx, face, cellSize, offsetX, offsetY) {
+    // 绘制墙壁
+    if (face.walls) {
+      ctx.strokeStyle = '#42311B';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'square';
+      
+      face.walls.forEach(wall => {
+        wall.sides.forEach(side => {
+          const x = (offsetX + wall.x) * cellSize;
+          const y = (offsetY + wall.y) * cellSize;
+          
+          ctx.beginPath();
+          switch(side) {
+            case 'top':
+              ctx.moveTo(x, y);
+              ctx.lineTo(x + cellSize, y);
+              break;
+            case 'right':
+              ctx.moveTo(x + cellSize, y);
+              ctx.lineTo(x + cellSize, y + cellSize);
+              break;
+            case 'bottom':
+              ctx.moveTo(x, y + cellSize);
+              ctx.lineTo(x + cellSize, y + cellSize);
+              break;
+            case 'left':
+              ctx.moveTo(x, y);
+              ctx.lineTo(x, y + cellSize);
+              break;
+          }
+          ctx.stroke();
+        });
+      });
+    }
+    
+    // 绘制分光镜
+    if (face.prisms) {
+      const colors = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      
+      face.prisms.forEach(prism => {
+        const x = (offsetX + prism.x) * cellSize;
+        const y = (offsetY + prism.y) * cellSize;
+        const center = cellSize / 2;
+        
+        ctx.strokeStyle = colors[prism.color];
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        
+        if (prism.direction === '\\') {
+          ctx.moveTo(x + 3, y + 3);
+          ctx.lineTo(x + cellSize - 3, y + cellSize - 3);
+        } else {
+          ctx.moveTo(x + 3, y + cellSize - 3);
+          ctx.lineTo(x + cellSize - 3, y + 3);
+        }
+        
+        ctx.stroke();
+        
+        ctx.fillStyle = colors[prism.color];
+        ctx.beginPath();
+        ctx.arc(x + center, y + center, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    
+    // 绘制终点（简化版）
+    if (face.targets) {
+      const colors = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      
+      face.targets.forEach(target => {
+        const x = (offsetX + target.x) * cellSize + cellSize / 2;
+        const y = (offsetY + target.y) * cellSize + cellSize / 2;
+        const radius = cellSize / 5;
+        
+        ctx.fillStyle = target.color === 'rainbow' ? '#999' : colors[target.color];
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
   }
 
   bindEvents() {
@@ -405,6 +592,9 @@ class GameConfigurator {
     this.renderDropZone(zone, boardId, faceId);
 
     console.log('[Configurator] 当前配置:', this.boardConfig);
+    
+    // 更新棋子配置状态（检查是否可以设置棋子）
+    this.renderRobotConfig();
   }
 
   renderDropZone(zone, boardId, faceId) {
@@ -487,6 +677,9 @@ class GameConfigurator {
     `;
 
     console.log(`[Configurator] 移除 ${position} 的棋盘`);
+    
+    // 更新棋子配置状态
+    this.renderRobotConfig();
   }
 
   updateBoardItemStatus(boardId, isUsed) {
