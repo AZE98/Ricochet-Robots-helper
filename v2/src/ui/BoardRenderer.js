@@ -175,8 +175,17 @@ export class BoardRenderer {
     const px = this.padding + x * this.cellSize;
     const py = this.padding + y * this.cellSize;
     
-    // 不绘制格子边框，只绘制墙壁
-    // 这样中间就不会有黑线了
+    // 绘制格子边框（网格）- 只在小地图内部绘制，避免在拼接处显示黑线
+    // 小地图边界：x=7/8（垂直），y=7/8（水平）
+    const isVerticalBoundary = (x === 7 || x === 8);
+    const isHorizontalBoundary = (y === 7 || y === 8);
+    
+    // 只在非边界位置或小地图内部绘制淡色网格
+    if (!isVerticalBoundary && !isHorizontalBoundary) {
+      this.ctx.strokeStyle = this.colors.grid;
+      this.ctx.lineWidth = 0.5; // 更细的网格线
+      this.ctx.strokeRect(px, py, this.cellSize, this.cellSize);
+    }
     
     // 绘制墙壁
     this.ctx.strokeStyle = this.colors.wall;
