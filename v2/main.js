@@ -109,7 +109,12 @@ class RicochetRobotsApp {
       canvas: document.getElementById('gameBoard'),
       solutionPanel: document.getElementById('solutionPanel'),
       simpleSolution: document.getElementById('simpleSolution'),
-      detailedSolution: document.getElementById('detailedSolution')
+      detailedSolution: document.getElementById('detailedSolution'),
+      playAnimationBtn: document.getElementById('playAnimationBtn'),
+      pauseAnimationBtn: document.getElementById('pauseAnimationBtn'),
+      replayAnimationBtn: document.getElementById('replayAnimationBtn'),
+      applyMoveBtn: document.getElementById('applyMoveBtn'),
+      animationProgress: document.getElementById('animationProgress')
     };
     
     // 初始化canvas
@@ -117,6 +122,16 @@ class RicochetRobotsApp {
     
     // 绑定标签页切换
     this.bindSolutionTabs();
+    
+    // 初始化动画状态
+    this.animationState = {
+      isPlaying: false,
+      isPaused: false,
+      currentStep: 0,
+      totalSteps: 0,
+      animationId: null,
+      savedRobotPositions: null // 保存初始位置用于重播
+    };
   }
   
   initCanvas() {
@@ -131,6 +146,12 @@ class RicochetRobotsApp {
     this.elements.randomGameBtn.addEventListener('click', () => this.loadRandomGame());
     this.elements.solveBtn.addEventListener('click', () => this.solveForTarget());
     this.elements.resetBtn.addEventListener('click', () => this.resetGame());
+    
+    // 动画控制
+    this.elements.playAnimationBtn.addEventListener('click', () => this.playAnimation());
+    this.elements.pauseAnimationBtn.addEventListener('click', () => this.pauseAnimation());
+    this.elements.replayAnimationBtn.addEventListener('click', () => this.replayAnimation());
+    this.elements.applyMoveBtn.addEventListener('click', () => this.applyMove());
   }
   
   bindSolutionTabs() {
@@ -347,31 +368,17 @@ class RicochetRobotsApp {
     
     if (bestSolution) {
       this.currentSolution = bestSolution;
+      this.currentTarget = this.selectedTarget; // 保存目标
       this.showMessage(
         `找到解决方案！${bestSolution.robot.color}棋子 ${bestSteps}步 (探索${bestSolution.result.statesExplored}个状态)`,
         'success'
       );
       
-      // 显示解决方案
+      // 显示解决方案（不立即应用移动）
       this.displaySolution(bestSolution);
       
-      // 执行轮次
-      this.game.executeRound(
-        this.selectedTarget.id,
-        bestSolution.robot.color,
-        bestSolution.result.path,
-        bestSteps
-      );
-      
-      // 重新渲染
-      this.render();
-      
-      // 更新状态
-      this.updateGameState();
-      
-      // 清除选择
-      this.selectedTarget = null;
-      this.elements.solveBtn.disabled = true;
+      // 重置动画状态
+      this.resetAnimation();
       
     } else {
       this.showMessage('未找到路径，请尝试其他终点', 'error');
@@ -380,6 +387,214 @@ class RicochetRobotsApp {
     this.elements.solveBtn.disabled = false;
   }
   
+  
+  
+  // ========== 动画控制方法 ==========
+  
+  resetAnimation() {
+    // 保存当前棋子位置
+    this.animationState.savedRobotPositions = this.game.robots.map(r => ({
+      color: r.color,
+      x: r.x,
+      y: r.y
+    }));
+    
+    this.animationState.isPlaying = false;
+    this.animationState.isPaused = false;
+    this.animationState.currentStep = 0;
+    this.animationState.totalSteps = this.currentSolution.result.path.length;
+    
+    // 更新按钮状态
+    this.elements.playAnimationBtn.disabled = false;
+    this.elements.pauseAnimationBtn.disabled = true;
+    this.elements.replayAnimationBtn.disabled = true;
+    this.elements.applyMoveBtn.disabled = true;
+    this.elements.animationProgress.textContent = '准备播放';
+  }
+  
+  playAnimation() {
+    if (this.animationState.isPlaying) return;
+    
+    this.animationState.isPlaying = true;
+    this.animationState.isPaused = false;
+    
+    // 更新按钮状态
+    this.elements.playAnimationBtn.disabled = true;
+    this.elements.pauseAnimationBtn.disabled = false;
+    this.elements.replayAnimationBtn.disabled = true;
+    
+    // 如果是从头开始，恢复初始位置
+    if (this.animationState.currentStep === 0) {
+      this.restoreRobotPositions();
+    }
+    
+    this.animateNextStep();
+  }
+  
+  pauseAnimation() {
+    this.animationState.isPlaying = false;
+    this.animationState.isPaused = true;
+    
+    if (this.animationState.animationId) {
+      cancelAnimationFrame(this.animationState.animationId);
+      this.animationState.animationId = null;
+    }
+    
+    // 更新按钮状态
+    this.elements.playAnimationBtn.disabled = false;
+    this.elements.pauseAnimationBtn.disabled = true;
+    this.elements.animationProgress.textContent = `已暂停 (${this.animationState.currentStep}/${this.animationState.totalSteps})`;
+  }
+  
+  replayAnimation() {
+    // 重置到初始状态
+    this.animationState.currentStep = 0;
+    this.restoreRobotPositions();
+    this.render();
+    
+    // 开始播放
+    this.playAnimation();
+  }
+  
+  restoreRobotPositions() {
+    if (!this.animationState.savedRobotPositions) return;
+    
+    this.animationState.savedRobotPositions.forEach(saved => {
+      const robot = this.game.robots.find(r => r.color === saved.color);
+      if (robot) {
+        robot.x = saved.x;
+        robot.y = saved.y;
+      }
+    });
+  }
+  
+  async animateNextStep() {
+    if (!this.animationState.isPlaying) return;
+    
+    const path = this.currentSolution.result.path;
+    
+    if (this.animationState.currentStep >= path.length) {
+      // 动画完成
+      this.onAnimationComplete();
+      return;
+    }
+    
+    const move = path[this.animationState.currentStep];
+    const robot = this.game.robots.find(r => r.color === move.robotColor);
+    
+    if (!robot) {
+      console.error('[Animation] 找不到棋子:', move.robotColor);
+      this.animationState.currentStep++;
+      this.animateNextStep();
+      return;
+    }
+    
+    // 更新进度
+    this.elements.animationProgress.textContent = 
+      `步骤 ${this.animationState.currentStep + 1}/${this.animationState.totalSteps}`;
+    
+    // 执行动画移动
+    await this.animateMove(robot, move);
+    
+    // 下一步
+    this.animationState.currentStep++;
+    
+    // 继续下一步（延迟500ms）
+    setTimeout(() => {
+      if (this.animationState.isPlaying) {
+        this.animateNextStep();
+      }
+    }, 500);
+  }
+  
+  async animateMove(robot, move) {
+    // 使用平滑动画移动棋子
+    const startX = robot.x;
+    const startY = robot.y;
+    const endX = move.to.x;
+    const endY = move.to.y;
+    
+    const duration = 800; // 动画持续时间(ms)
+    const startTime = Date.now();
+    
+    return new Promise(resolve => {
+      const animate = () => {
+        if (!this.animationState.isPlaying) {
+          resolve();
+          return;
+        }
+        
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        // 使用缓动函数
+        const easeProgress = this.easeInOutQuad(progress);
+        
+        // 更新棋子位置
+        robot.x = startX + (endX - startX) * easeProgress;
+        robot.y = startY + (endY - startY) * easeProgress;
+        
+        // 重新渲染
+        this.render();
+        
+        if (progress < 1) {
+          this.animationState.animationId = requestAnimationFrame(animate);
+        } else {
+          // 确保最终位置精确
+          robot.x = endX;
+          robot.y = endY;
+          this.render();
+          resolve();
+        }
+      };
+      
+      animate();
+    });
+  }
+  
+  easeInOutQuad(t) {
+    return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+  }
+  
+  onAnimationComplete() {
+    this.animationState.isPlaying = false;
+    
+    // 更新按钮状态
+    this.elements.playAnimationBtn.disabled = true;
+    this.elements.pauseAnimationBtn.disabled = true;
+    this.elements.replayAnimationBtn.disabled = false;
+    this.elements.applyMoveBtn.disabled = false;
+    this.elements.animationProgress.textContent = '动画完成';
+    
+    this.showMessage('动画播放完成！可以选择重播或应用移动', 'success');
+  }
+  
+  applyMove() {
+    if (!this.currentSolution || !this.currentTarget) return;
+    
+    // 应用移动到游戏状态
+    this.game.executeRound(
+      this.currentTarget.id,
+      this.currentSolution.robot.color,
+      this.currentSolution.result.path,
+      this.currentSolution.result.steps
+    );
+    
+    // 重新渲染
+    this.render();
+    
+    // 更新状态
+    this.updateGameState();
+    
+    // 清除选择和解决方案
+    this.selectedTarget = null;
+    this.currentSolution = null;
+    this.currentTarget = null;
+    this.elements.solutionPanel.style.display = 'none';
+    this.elements.solveBtn.disabled = true;
+    
+    this.showMessage('移动已应用！', 'success');
+  }
   
   displaySolution(solution) {
     const { robot, result } = solution;

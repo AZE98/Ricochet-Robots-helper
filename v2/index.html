@@ -265,6 +265,26 @@
     }
     
     /* 解决方案样式 */
+    .animation-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    
+    .animation-status {
+      flex: 1;
+      text-align: right;
+      font-size: 14px;
+      color: #495057;
+      font-weight: 500;
+      min-width: 120px;
+    }
+    
     .solution-tabs {
       display: flex;
       gap: 5px;
@@ -535,6 +555,24 @@
         
         <div class="panel" id="solutionPanel" style="display: none;">
           <h2>✅ 解决方案</h2>
+          
+          <div class="animation-controls">
+            <button class="btn btn-primary" id="playAnimationBtn">
+              ▶️ 播放动画
+            </button>
+            <button class="btn btn-secondary" id="pauseAnimationBtn" disabled>
+              ⏸️ 暂停
+            </button>
+            <button class="btn btn-secondary" id="replayAnimationBtn" disabled>
+              🔄 重播
+            </button>
+            <button class="btn btn-success" id="applyMoveBtn" disabled>
+              ✅ 应用移动
+            </button>
+            <div class="animation-status">
+              <span id="animationProgress">准备播放</span>
+            </div>
+          </div>
           
           <div class="solution-tabs">
             <button class="tab-btn active" data-tab="simple">简洁版</button>
