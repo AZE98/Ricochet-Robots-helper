@@ -176,13 +176,13 @@
     .cell-edge {
       position: absolute;
       cursor: pointer;
-      background: rgba(255, 0, 0, 0.1); /* 临时：淡红色背景用于调试 */
+      background: transparent;
       transition: background 0.2s;
       z-index: 10; /* 确保在其他元素之上 */
     }
     
     .cell-edge:hover {
-      background: rgba(102, 126, 234, 0.5); /* 加强hover效果 */
+      background: rgba(102, 126, 234, 0.4); /* hover时显示蓝色 */
     }
     
     .cell-edge.top {

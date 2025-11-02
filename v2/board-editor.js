@@ -28,19 +28,15 @@ class BoardEditor {
   }
   
   init() {
-    console.log('[BoardEditor] 初始化开始');
     this.initGrid();
     this.bindEvents();
-    this.updateToolOptions(); // 初始化工具选项显示
+    this.updateToolOptions();
     this.updateDisplay();
-    console.log('[BoardEditor] 初始化完成, 当前工具:', this.currentTool);
   }
   
   initGrid() {
     const container = document.getElementById('gridContainer');
     container.innerHTML = '';
-    
-    console.log('[initGrid] 创建8×8网格');
     
     for (let y = 0; y < this.size; y++) {
       const row = document.createElement('div');
@@ -69,37 +65,28 @@ class BoardEditor {
           edge.className = `cell-edge ${side}`;
           edge.addEventListener('click', (e) => {
             e.stopPropagation();
-            console.log(`[Edge Click] (${x},${y}) ${side}, 当前工具: ${this.currentTool}`);
             this.handleEdgeClick(x, y, side);
           });
           cell.appendChild(edge);
         });
         
         // 点击格子中心（用于放置终点和分光镜）
-        cell.addEventListener('click', () => {
-          console.log(`[Cell Click] (${x},${y}), 当前工具: ${this.currentTool}`);
-          this.handleCellClick(x, y);
-        });
+        cell.addEventListener('click', () => this.handleCellClick(x, y));
         
         row.appendChild(cell);
       }
       
       container.appendChild(row);
     }
-    
-    console.log('[initGrid] 网格创建完成');
   }
   
   bindEvents() {
-    console.log('[bindEvents] 绑定事件监听器');
-    
     // 工具选择
     document.querySelectorAll('[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         this.currentTool = btn.dataset.tool;
-        console.log('[Tool Changed] 切换工具:', this.currentTool);
         this.updateToolOptions();
       });
     });
@@ -173,9 +160,6 @@ class BoardEditor {
   }
   
   updateToolOptions() {
-    console.log('[updateToolOptions] 更新工具选项, 当前工具:', this.currentTool);
-    
-    // 墙壁工具显示提示
     const wallOptions = document.getElementById('wallOptions');
     const targetOptions = document.getElementById('targetOptions');
     const prismOptions = document.getElementById('prismOptions');
@@ -183,25 +167,18 @@ class BoardEditor {
     wallOptions.style.display = this.currentTool === 'wall' ? 'block' : 'none';
     targetOptions.style.display = this.currentTool === 'target' ? 'block' : 'none';
     prismOptions.style.display = this.currentTool === 'prism' ? 'block' : 'none';
-    
-    console.log('[updateToolOptions] wallOptions显示:', wallOptions.style.display);
   }
   
   handleEdgeClick(x, y, side) {
-    console.log(`[handleEdgeClick] (${x},${y}) ${side}, 工具: ${this.currentTool}`);
-    
     if (this.currentTool !== 'wall' && this.currentTool !== 'erase') {
-      console.log('[handleEdgeClick] 不是墙壁或擦除工具，忽略');
       return;
     }
     
     const face = this.boardData.faces[this.currentFace];
     
     if (this.currentTool === 'wall') {
-      console.log('[handleEdgeClick] 切换墙壁');
       this.toggleWall(face, x, y, side);
     } else if (this.currentTool === 'erase') {
-      console.log('[handleEdgeClick] 移除墙壁');
       this.removeWall(face, x, y, side);
     }
     
@@ -209,8 +186,6 @@ class BoardEditor {
   }
   
   toggleWall(face, x, y, side) {
-    console.log(`[toggleWall] (${x},${y}) ${side}`);
-    
     let wallData = face.walls.find(w => w.x === x && w.y === y);
     
     if (!wallData) {
@@ -221,7 +196,6 @@ class BoardEditor {
     // 切换墙壁状态
     const index = wallData.sides.indexOf(side);
     if (index >= 0) {
-      console.log(`[toggleWall] 移除墙壁 (${x},${y}) ${side}`);
       // 移除墙壁
       wallData.sides.splice(index, 1);
       
@@ -254,7 +228,6 @@ class BoardEditor {
         face.walls = face.walls.filter(w => !(w.x === x && w.y === y));
       }
     } else {
-      console.log(`[toggleWall] 添加墙壁 (${x},${y}) ${side}`);
       // 添加墙壁
       wallData.sides.push(side);
       
@@ -426,8 +399,6 @@ class BoardEditor {
   
   updateDisplay() {
     const face = this.boardData.faces[this.currentFace];
-    
-    console.log('[updateDisplay] 更新显示');
     
     // 清除所有格子的内容，但保留边缘元素和坐标
     document.querySelectorAll('.grid-cell').forEach(cell => {
