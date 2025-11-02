@@ -193,6 +193,8 @@
       z-index: 1000;
       align-items: center;
       justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
     }
 
     .modal.active {
@@ -202,11 +204,23 @@
     .modal-content {
       background: white;
       border-radius: 16px;
-      padding: 30px;
-      max-width: 90vw;
+      padding: 20px;
+      max-width: 800px;
+      width: 100%;
       max-height: 90vh;
       overflow-y: auto;
       box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    @media (max-width: 768px) {
+      .modal {
+        padding: 10px;
+      }
+
+      .modal-content {
+        padding: 15px;
+        max-height: 85vh;
+      }
     }
 
     .modal-header {
@@ -283,14 +297,21 @@
     .board-selection {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
+      gap: 15px;
+    }
+
+    @media (max-width: 768px) {
+      .board-selection {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
     }
 
     .board-option {
       background: #f8f9fa;
       border: 3px solid #dee2e6;
-      border-radius: 12px;
-      padding: 15px;
+      border-radius: 8px;
+      padding: 10px;
       cursor: pointer;
       transition: all 0.3s;
     }
@@ -310,25 +331,28 @@
     .board-option-header {
       text-align: center;
       font-weight: 600;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       color: #495057;
+      font-size: 14px;
     }
 
     .board-preview {
       display: flex;
       justify-content: center;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .board-preview canvas {
       border: 1px solid #dee2e6;
       border-radius: 4px;
+      max-width: 100%;
+      height: auto;
     }
 
     .board-info {
       text-align: center;
-      font-size: 12px;
+      font-size: 11px;
       color: #6c757d;
     }
 
@@ -412,18 +436,20 @@
     .progress-indicator {
       display: flex;
       justify-content: center;
-      gap: 10px;
-      margin-bottom: 20px;
+      gap: 8px;
+      margin-bottom: 15px;
+      flex-shrink: 0;
     }
 
     .progress-step {
-      width: 40px;
-      height: 40px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 600;
+      font-size: 14px;
       color: white;
       background: #dee2e6;
       transition: all 0.3s;
@@ -435,13 +461,16 @@
 
     .progress-step.active {
       background: #667eea;
-      transform: scale(1.2);
+      transform: scale(1.15);
     }
 
-    .progress-step.red { background: #DF2822; }
-    .progress-step.yellow { background: #EFC71E; }
-    .progress-step.blue { background: #3E577F; }
-    .progress-step.green { background: #3B991E; }
+    @media (max-width: 768px) {
+      .progress-step {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+      }
+    }
 
     /* 最终结果 */
     .result-panel {

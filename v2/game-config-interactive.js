@@ -106,9 +106,21 @@ class InteractiveGameConfigurator {
   }
   
   initUI() {
-    // 主棋盘点击事件
+    // 主棋盘点击事件（支持触摸）
     const mainCanvas = document.getElementById('mainBoard');
     mainCanvas.addEventListener('click', (e) => this.handleMainBoardClick(e));
+    mainCanvas.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      if (e.changedTouches.length > 0) {
+        const touch = e.changedTouches[0];
+        const mouseEvent = new MouseEvent('click', {
+          clientX: touch.clientX,
+          clientY: touch.clientY,
+          bubbles: true
+        });
+        mainCanvas.dispatchEvent(mouseEvent);
+      }
+    });
     
     // 模态框关闭按钮
     document.getElementById('closeColorModal').addEventListener('click', () => {
@@ -144,14 +156,29 @@ class InteractiveGameConfigurator {
   handleMainBoardClick(e) {
     const canvas = e.target;
     const rect = canvas.getBoundingClientRect();
+    
+    // 获取点击位置相对于canvas的坐标
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
     
-    // 转换为格子坐标（格子中心）
-    const x = Math.floor(clickX / this.cellSize);
-    const y = Math.floor(clickY / this.cellSize);
+    // 考虑canvas的缩放比例
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
     
-    console.log('[Configurator] 点击格子:', x, y);
+    // 转换为canvas内部坐标
+    const canvasX = clickX * scaleX;
+    const canvasY = clickY * scaleY;
+    
+    // 转换为格子坐标
+    const x = Math.floor(canvasX / this.cellSize);
+    const y = Math.floor(canvasY / this.cellSize);
+    
+    console.log('[Configurator] 点击:', {
+      click: [clickX, clickY],
+      canvas: [canvasX, canvasY],
+      grid: [x, y],
+      scale: [scaleX, scaleY]
+    });
     
     // 如果正在设置棋子
     if (this.settingRobotColor) {
