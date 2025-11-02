@@ -77,9 +77,9 @@ class GameConfigurator {
             <button class="preview-btn" data-board-id="${board.id}" title="预览">👁️</button>
           </div>
           <div style="font-size: 12px; color: #6c757d; margin-bottom: 8px;">
-            墙壁: ${board.faceA?.walls?.length || 0} / ${board.faceB?.walls?.length || 0}<br>
-            分光镜: ${board.faceA?.prisms?.length || 0} / ${board.faceB?.prisms?.length || 0}<br>
-            终点: ${board.faceA?.targets?.length || 0} / ${board.faceB?.targets?.length || 0}
+            墙壁: ${board.faces[0]?.walls?.length || 0} / ${board.faces[1]?.walls?.length || 0}<br>
+            分光镜: ${board.faces[0]?.prisms?.length || 0} / ${board.faces[1]?.prisms?.length || 0}<br>
+            终点: ${board.faces[0]?.targets?.length || 0} / ${board.faces[1]?.targets?.length || 0}
           </div>
           <div class="face-selector">
             <button class="face-btn active" data-face="0">正面 A</button>
@@ -155,6 +155,13 @@ class GameConfigurator {
                      data-coord="y">
             </div>
           </div>
+          <div style="margin-top: 10px;">
+            <button class="btn btn-secondary" style="width: 100%; padding: 8px; font-size: 13px;" 
+                    data-robot="${color}" 
+                    onclick="window.configurator.selectRobotPosition('${color}')">
+              📍 点击棋盘选择位置
+            </button>
+          </div>
         </div>
       `;
     }).join('');
@@ -175,6 +182,139 @@ class GameConfigurator {
           e.target.value = this.robotPositions[robot][coord];
         }
       });
+    });
+  }
+  
+  selectRobotPosition(color) {
+    console.log('[Configurator] 选择棋子位置:', color);
+    
+    // 创建模态框with 16x16棋盘
+    const modal = document.createElement('div');
+    modal.className = 'preview-modal';
+    modal.innerHTML = `
+      <div class="preview-content" style="max-width: 700px;">
+        <div class="preview-header">
+          <h3>选择 ${color} 棋子的起始位置</h3>
+          <button class="close-btn">×</button>
+        </div>
+        <div class="preview-body">
+          <canvas id="positionCanvas" width="640" height="640" style="cursor: crosshair;"></canvas>
+          <div style="margin-top: 15px; text-align: center; color: #6c757d;">
+            点击格子选择位置 | 当前: (${this.robotPositions[color].x}, ${this.robotPositions[color].y})
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    const canvas = modal.querySelector('#positionCanvas');
+    const ctx = canvas.getContext('2d');
+    const cellSize = 40;
+    const size = 16;
+    
+    // 绘制16x16棋盘
+    const drawBoard = (highlightX = null, highlightY = null) => {
+      // 背景
+      ctx.fillStyle = '#FFFCF6';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // 网格
+      ctx.strokeStyle = '#d4b89a';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= size; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * cellSize, 0);
+        ctx.lineTo(i * cellSize, size * cellSize);
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(0, i * cellSize);
+        ctx.lineTo(size * cellSize, i * cellSize);
+        ctx.stroke();
+      }
+      
+      // 中央禁区
+      ctx.fillStyle = 'rgba(200, 200, 200, 0.3)';
+      ctx.fillRect(7 * cellSize, 7 * cellSize, 2 * cellSize, 2 * cellSize);
+      
+      // 已有的棋子位置
+      const colors = ['red', 'yellow', 'blue', 'green'];
+      const colorMap = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      
+      colors.forEach(c => {
+        const pos = this.robotPositions[c];
+        const x = pos.x * cellSize + cellSize / 2;
+        const y = pos.y * cellSize + cellSize / 2;
+        
+        ctx.fillStyle = colorMap[c];
+        ctx.globalAlpha = c === color ? 0.3 : 0.6;
+        ctx.beginPath();
+        ctx.arc(x, y, cellSize / 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+      
+      // 高亮当前悬停位置
+      if (highlightX !== null && highlightY !== null) {
+        ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+        ctx.fillRect(highlightX * cellSize, highlightY * cellSize, cellSize, cellSize);
+      }
+    };
+    
+    drawBoard();
+    
+    // 鼠标移动高亮
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left) / cellSize);
+      const y = Math.floor((e.clientY - rect.top) / cellSize);
+      
+      if (x >= 0 && x < size && y >= 0 && y < size) {
+        drawBoard(x, y);
+      }
+    });
+    
+    // 点击选择位置
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left) / cellSize);
+      const y = Math.floor((e.clientY - rect.top) / cellSize);
+      
+      // 检查范围和禁区
+      if (x < 0 || x >= size || y < 0 || y >= size) return;
+      if ((x === 7 || x === 8) && (y === 7 || y === 8)) {
+        this.showMessage('不能放置在中央2x2禁区！', 'error');
+        return;
+      }
+      
+      // 更新位置
+      this.robotPositions[color] = { x, y };
+      console.log(`[Configurator] ${color}棋子位置已更新:`, this.robotPositions[color]);
+      
+      // 重新渲染配置
+      this.renderRobotConfig();
+      
+      // 关闭模态框
+      modal.remove();
+      
+      this.showMessage(`${color}棋子位置已设置为 (${x}, ${y})`, 'success');
+    });
+    
+    // 绑定关闭
+    modal.querySelector('.close-btn').addEventListener('click', () => {
+      modal.remove();
+    });
+    
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.remove();
+      }
     });
   }
 
@@ -278,6 +418,15 @@ class GameConfigurator {
       green: '绿色'
     };
 
+    const position = zone.dataset.position;
+    const rotationAngles = {
+      topLeft: 180,
+      topRight: 270,
+      bottomLeft: 90,
+      bottomRight: 0
+    };
+    const rotation = rotationAngles[position];
+
     zone.classList.add('filled', board.color);
     zone.innerHTML = `
       <button class="remove-btn" title="移除">×</button>
@@ -285,13 +434,25 @@ class GameConfigurator {
         <div class="board-color-badge ${board.color}" style="width: 48px; height: 48px; margin: 0 auto 10px;"></div>
         <div class="drop-zone-board-info">棋盘 ${boardId} - ${colorNames[board.color]}</div>
         <div class="drop-zone-face-info">${faceId === 0 ? '正面 A' : '背面 B'}</div>
+        <div class="drop-zone-rotation">旋转 ${rotation}°</div>
+        <canvas class="drop-zone-preview" width="160" height="160"></canvas>
+        <button class="preview-full-btn" data-board-id="${boardId}" data-face-id="${faceId}" data-rotation="${rotation}">🔍 查看大图</button>
       </div>
     `;
+
+    // 绘制小预览
+    this.renderSmallPreview(zone.querySelector('.drop-zone-preview'), board, faceId, rotation);
 
     // 绑定移除按钮
     zone.querySelector('.remove-btn').addEventListener('click', (e) => {
       e.stopPropagation();
-      this.removeBoard(zone.dataset.position);
+      this.removeBoard(position);
+    });
+
+    // 绑定查看大图按钮
+    zone.querySelector('.preview-full-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.showRotatedBoardPreview(parseInt(e.target.dataset.boardId), parseInt(e.target.dataset.faceId), parseInt(e.target.dataset.rotation));
     });
   }
 
@@ -513,6 +674,333 @@ class GameConfigurator {
     }, 3000);
   }
   
+  renderSmallPreview(canvas, board, faceId, rotation = 0) {
+    const ctx = canvas.getContext('2d');
+    const face = board.faces[faceId];
+    if (!face) return;
+    
+    const cellSize = 20; // 小预览用20px
+    const size = 8;
+    
+    // 清空画布
+    ctx.fillStyle = '#FFFCF6';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // 应用旋转
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((rotation * Math.PI) / 180);
+    ctx.translate(-canvas.width / 2, -canvas.height / 2);
+    
+    // 绘制网格
+    ctx.strokeStyle = '#d4b89a';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= size; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * cellSize, 0);
+      ctx.lineTo(i * cellSize, size * cellSize);
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.moveTo(0, i * cellSize);
+      ctx.lineTo(size * cellSize, i * cellSize);
+      ctx.stroke();
+    }
+    
+    // 绘制墙壁
+    if (face.walls) {
+      ctx.strokeStyle = '#42311B';
+      ctx.lineWidth = 2;
+      face.walls.forEach(wall => {
+        wall.sides.forEach(side => {
+          const x = wall.x * cellSize;
+          const y = wall.y * cellSize;
+          ctx.beginPath();
+          switch(side) {
+            case 'top':
+              ctx.moveTo(x, y);
+              ctx.lineTo(x + cellSize, y);
+              break;
+            case 'right':
+              ctx.moveTo(x + cellSize, y);
+              ctx.lineTo(x + cellSize, y + cellSize);
+              break;
+            case 'bottom':
+              ctx.moveTo(x, y + cellSize);
+              ctx.lineTo(x + cellSize, y + cellSize);
+              break;
+            case 'left':
+              ctx.moveTo(x, y);
+              ctx.lineTo(x, y + cellSize);
+              break;
+          }
+          ctx.stroke();
+        });
+      });
+    }
+    
+    // 绘制分光镜（简化）
+    if (face.prisms) {
+      const colors = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      
+      face.prisms.forEach(prism => {
+        const x = prism.x * cellSize;
+        const y = prism.y * cellSize;
+        ctx.strokeStyle = colors[prism.color];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (prism.direction === '\\') {
+          ctx.moveTo(x + 2, y + 2);
+          ctx.lineTo(x + cellSize - 2, y + cellSize - 2);
+        } else {
+          ctx.moveTo(x + 2, y + cellSize - 2);
+          ctx.lineTo(x + cellSize - 2, y + 2);
+        }
+        ctx.stroke();
+      });
+    }
+    
+    // 绘制终点（简化）
+    if (face.targets) {
+      const colors = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      
+      face.targets.forEach(target => {
+        const x = target.x * cellSize + cellSize / 2;
+        const y = target.y * cellSize + cellSize / 2;
+        const radius = cellSize / 4;
+        
+        ctx.fillStyle = target.color === 'rainbow' ? '#999' : colors[target.color];
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    
+    ctx.restore();
+  }
+  
+  showRotatedBoardPreview(boardId, faceId, rotation) {
+    const board = this.smallBoards.find(b => b.id === boardId);
+    if (!board) return;
+    
+    console.log('[Configurator] 预览旋转后棋盘:', boardId, faceId, rotation);
+    
+    // 创建模态框（类似showBoardPreview，但显示旋转后的效果）
+    const modal = document.createElement('div');
+    modal.className = 'preview-modal';
+    modal.innerHTML = `
+      <div class="preview-content">
+        <div class="preview-header">
+          <h3>棋盘 ${boardId} - 旋转 ${rotation}°</h3>
+          <button class="close-btn">×</button>
+        </div>
+        <div class="preview-body">
+          <canvas id="previewCanvas"></canvas>
+          <div class="preview-stats" id="previewStats">
+            <div><strong>旋转:</strong> ${rotation}°</div>
+            <div><strong>面:</strong> ${faceId === 0 ? '正面 A' : '背面 B'}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // 绑定关闭
+    modal.querySelector('.close-btn').addEventListener('click', () => {
+      modal.remove();
+    });
+    
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.remove();
+      }
+    });
+    
+    // 渲染旋转后的预览
+    const canvas = modal.querySelector('#previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const face = board.faces[faceId];
+    
+    if (!face) return;
+    
+    const cellSize = 40;
+    const size = 8;
+    canvas.width = size * cellSize;
+    canvas.height = size * cellSize;
+    
+    // 清空并旋转
+    ctx.fillStyle = '#FFFCF6';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((rotation * Math.PI) / 180);
+    ctx.translate(-canvas.width / 2, -canvas.height / 2);
+    
+    // 绘制网格
+    ctx.strokeStyle = '#d4b89a';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= size; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * cellSize, 0);
+      ctx.lineTo(i * cellSize, size * cellSize);
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.moveTo(0, i * cellSize);
+      ctx.lineTo(size * cellSize, i * cellSize);
+      ctx.stroke();
+    }
+    
+    // 使用相同的绘制逻辑（墙壁、分光镜、终点）
+    this.drawBoardElements(ctx, face, cellSize);
+    
+    ctx.restore();
+  }
+  
+  drawBoardElements(ctx, face, cellSize) {
+    // 绘制墙壁
+    if (face.walls) {
+      ctx.strokeStyle = '#42311B';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'square';
+      
+      face.walls.forEach(wall => {
+        wall.sides.forEach(side => {
+          const x = wall.x * cellSize;
+          const y = wall.y * cellSize;
+          
+          ctx.beginPath();
+          switch(side) {
+            case 'top':
+              ctx.moveTo(x, y);
+              ctx.lineTo(x + cellSize, y);
+              break;
+            case 'right':
+              ctx.moveTo(x + cellSize, y);
+              ctx.lineTo(x + cellSize, y + cellSize);
+              break;
+            case 'bottom':
+              ctx.moveTo(x, y + cellSize);
+              ctx.lineTo(x + cellSize, y + cellSize);
+              break;
+            case 'left':
+              ctx.moveTo(x, y);
+              ctx.lineTo(x, y + cellSize);
+              break;
+          }
+          ctx.stroke();
+        });
+      });
+    }
+    
+    // 绘制分光镜
+    if (face.prisms) {
+      const colors = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      
+      face.prisms.forEach(prism => {
+        const x = prism.x * cellSize;
+        const y = prism.y * cellSize;
+        const center = cellSize / 2;
+        
+        ctx.strokeStyle = colors[prism.color];
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        
+        if (prism.direction === '\\') {
+          ctx.moveTo(x + 5, y + 5);
+          ctx.lineTo(x + cellSize - 5, y + cellSize - 5);
+        } else {
+          ctx.moveTo(x + 5, y + cellSize - 5);
+          ctx.lineTo(x + cellSize - 5, y + 5);
+        }
+        
+        ctx.stroke();
+        
+        ctx.fillStyle = colors[prism.color];
+        ctx.beginPath();
+        ctx.arc(x + center, y + center, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    
+    // 绘制终点
+    if (face.targets) {
+      const colors = {
+        red: '#DF2822',
+        yellow: '#EFC71E',
+        blue: '#3E577F',
+        green: '#3B991E'
+      };
+      
+      face.targets.forEach(target => {
+        const x = target.x * cellSize + cellSize / 2;
+        const y = target.y * cellSize + cellSize / 2;
+        const radius = cellSize / 4;
+        
+        ctx.save();
+        
+        if (target.color === 'rainbow') {
+          const gradient = ctx.createConicGradient(0, x, y);
+          gradient.addColorStop(0, colors.red);
+          gradient.addColorStop(0.25, colors.yellow);
+          gradient.addColorStop(0.5, colors.green);
+          gradient.addColorStop(0.75, colors.blue);
+          gradient.addColorStop(1, colors.red);
+          ctx.fillStyle = gradient;
+        } else {
+          ctx.fillStyle = colors[target.color];
+        }
+        
+        ctx.beginPath();
+        switch(target.shape) {
+          case 'circle':
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            break;
+          case 'square':
+            ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
+            break;
+          case 'triangle':
+            ctx.moveTo(x, y - radius);
+            ctx.lineTo(x + radius, y + radius);
+            ctx.lineTo(x - radius, y + radius);
+            ctx.closePath();
+            break;
+          case 'hexagon':
+            for (let i = 0; i < 6; i++) {
+              const angle = (Math.PI / 3) * i;
+              const px = x + radius * Math.cos(angle);
+              const py = y + radius * Math.sin(angle);
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            break;
+        }
+        ctx.fill();
+        
+        ctx.restore();
+      });
+    }
+  }
+  
   showBoardPreview(boardId) {
     const board = this.smallBoards.find(b => b.id === boardId);
     if (!board) return;
@@ -567,7 +1055,14 @@ class GameConfigurator {
     const renderPreview = (faceId) => {
       const canvas = modal.querySelector('#previewCanvas');
       const ctx = canvas.getContext('2d');
-      const face = faceId === 0 ? board.faceA : board.faceB;
+      const face = board.faces[faceId];
+      
+      if (!face) {
+        console.error('[Configurator] 面不存在:', faceId);
+        return;
+      }
+      
+      console.log('[Configurator] 渲染面:', faceId, face);
       
       // 设置画布大小
       const cellSize = 40;
@@ -594,138 +1089,8 @@ class GameConfigurator {
         ctx.stroke();
       }
       
-      // 绘制墙壁
-      if (face.walls) {
-        ctx.strokeStyle = '#42311B';
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'square';
-        
-        face.walls.forEach(wall => {
-          wall.sides.forEach(side => {
-            const x = wall.x * cellSize;
-            const y = wall.y * cellSize;
-            
-            ctx.beginPath();
-            switch(side) {
-              case 'top':
-                ctx.moveTo(x, y);
-                ctx.lineTo(x + cellSize, y);
-                break;
-              case 'right':
-                ctx.moveTo(x + cellSize, y);
-                ctx.lineTo(x + cellSize, y + cellSize);
-                break;
-              case 'bottom':
-                ctx.moveTo(x, y + cellSize);
-                ctx.lineTo(x + cellSize, y + cellSize);
-                break;
-              case 'left':
-                ctx.moveTo(x, y);
-                ctx.lineTo(x, y + cellSize);
-                break;
-            }
-            ctx.stroke();
-          });
-        });
-      }
-      
-      // 绘制分光镜
-      if (face.prisms) {
-        face.prisms.forEach(prism => {
-          const x = prism.x * cellSize;
-          const y = prism.y * cellSize;
-          const center = cellSize / 2;
-          
-          // 绘制对角线
-          const colors = {
-            red: '#DF2822',
-            yellow: '#EFC71E',
-            blue: '#3E577F',
-            green: '#3B991E'
-          };
-          
-          ctx.strokeStyle = colors[prism.color];
-          ctx.lineWidth = 5;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          
-          if (prism.direction === '\\') {
-            ctx.moveTo(x + 5, y + 5);
-            ctx.lineTo(x + cellSize - 5, y + cellSize - 5);
-          } else {
-            ctx.moveTo(x + 5, y + cellSize - 5);
-            ctx.lineTo(x + cellSize - 5, y + 5);
-          }
-          
-          ctx.stroke();
-          
-          // 绘制颜色标识
-          ctx.fillStyle = colors[prism.color];
-          ctx.beginPath();
-          ctx.arc(x + center, y + center, 5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-      
-      // 绘制终点
-      if (face.targets) {
-        face.targets.forEach(target => {
-          const x = target.x * cellSize + cellSize / 2;
-          const y = target.y * cellSize + cellSize / 2;
-          const radius = cellSize / 4;
-          
-          const colors = {
-            red: '#DF2822',
-            yellow: '#EFC71E',
-            blue: '#3E577F',
-            green: '#3B991E'
-          };
-          
-          ctx.save();
-          
-          if (target.color === 'rainbow') {
-            // 彩虹色
-            const gradient = ctx.createConicGradient(0, x, y);
-            gradient.addColorStop(0, colors.red);
-            gradient.addColorStop(0.25, colors.yellow);
-            gradient.addColorStop(0.5, colors.green);
-            gradient.addColorStop(0.75, colors.blue);
-            gradient.addColorStop(1, colors.red);
-            ctx.fillStyle = gradient;
-          } else {
-            ctx.fillStyle = colors[target.color];
-          }
-          
-          ctx.beginPath();
-          switch(target.shape) {
-            case 'circle':
-              ctx.arc(x, y, radius, 0, Math.PI * 2);
-              break;
-            case 'square':
-              ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
-              break;
-            case 'triangle':
-              ctx.moveTo(x, y - radius);
-              ctx.lineTo(x + radius, y + radius);
-              ctx.lineTo(x - radius, y + radius);
-              ctx.closePath();
-              break;
-            case 'hexagon':
-              for (let i = 0; i < 6; i++) {
-                const angle = (Math.PI / 3) * i;
-                const px = x + radius * Math.cos(angle);
-                const py = y + radius * Math.sin(angle);
-                if (i === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
-              }
-              ctx.closePath();
-              break;
-          }
-          ctx.fill();
-          
-          ctx.restore();
-        });
-      }
+      // 绘制元素（墙壁、分光镜、终点）
+      this.drawBoardElements(ctx, face, cellSize);
       
       // 更新统计
       const stats = modal.querySelector('#previewStats');
