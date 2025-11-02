@@ -224,7 +224,8 @@
             walls: [],
             prisms: [],
             targets: [
-              { x: 6, y: 6, shape: 'circle', color: 'rainbow', id: 'target-0' }
+              // 使用(3,3)作为终点，旋转180度后变成(4,4)，不在缺口位置
+              { x: 3, y: 3, shape: 'circle', color: 'rainbow', id: 'target-0' }
             ]
           }
         ]
@@ -273,10 +274,12 @@
             id: 0,
             walls: [],
             prisms: [
-              { x: 3, y: 3, direction: '\\', color: 'yellow' }
+              { x: 4, y: 4, direction: '\\', color: 'yellow' }
             ],
             targets: [
-              { x: 6, y: 6, shape: 'circle', color: 'rainbow', id: 'target-0' }
+              // 使用(3,3)作为终点，旋转180度后变成(4,4)
+              // 注意：这与分光镜在同一位置，但测试不需要到达终点
+              { x: 5, y: 5, shape: 'circle', color: 'rainbow', id: 'target-0' }
             ]
           }
         ]
