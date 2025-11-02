@@ -175,10 +175,8 @@ export class BoardRenderer {
     const px = this.padding + x * this.cellSize;
     const py = this.padding + y * this.cellSize;
     
-    // 绘制格子边框（网格）
-    this.ctx.strokeStyle = this.colors.grid;
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(px, py, this.cellSize, this.cellSize);
+    // 不绘制格子边框，只绘制墙壁
+    // 这样中间就不会有黑线了
     
     // 绘制墙壁
     this.ctx.strokeStyle = this.colors.wall;
