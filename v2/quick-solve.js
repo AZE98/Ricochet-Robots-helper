@@ -587,7 +587,8 @@ class QuickSolveApp {
     }, this.smallBoards.map(data => new SmallBoard(data)));
     this.game.start();
     
-    this.pathFinder = new PathFinder(this.board);
+    // 创建PathFinder，传入board和robots
+    this.pathFinder = new PathFinder(this.board, this.game.robots);
     
     document.getElementById('currentPhase').textContent = '选择终点';
     document.getElementById('robotPhase').classList.remove('active');
@@ -666,10 +667,11 @@ class QuickSolveApp {
     let bestSolution = null;
     
     for (const robot of eligibleRobots) {
+      // findPath参数: (robotColor, targetPos, debug)
       const result = this.pathFinder.findPath(
-        robot,
-        this.selectedTarget,
-        this.game.robots
+        robot.color,
+        { x: this.selectedTarget.x, y: this.selectedTarget.y },
+        true // 开启调试信息
       );
       
       if (result.success) {
