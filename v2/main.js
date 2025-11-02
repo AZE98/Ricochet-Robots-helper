@@ -51,7 +51,11 @@ class RicochetRobotsApp {
         './data/board-0.json',
         './data/board-1.json',
         './data/board-2.json',
-        './data/board-3.json'
+        './data/board-3.json',
+        './data/board-4.json',
+        './data/board-5.json',
+        './data/board-6.json',
+        './data/board-7.json'
       ];
       
       console.log('[App] 准备加载', boardFiles.length, '个棋盘文件');

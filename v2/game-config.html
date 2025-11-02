@@ -16,393 +16,244 @@
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       min-height: 100vh;
       padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
     }
 
     .container {
-      max-width: 1400px;
-      margin: 0 auto;
+      max-width: 900px;
+      width: 100%;
     }
 
     h1 {
       text-align: center;
       color: white;
-      margin-bottom: 30px;
-      font-size: 36px;
+      margin-bottom: 20px;
+      font-size: 32px;
       text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
     }
 
-    .main-grid {
-      display: grid;
-      grid-template-columns: 300px 1fr 300px;
-      gap: 20px;
-      align-items: start;
-    }
-
-    .panel {
-      background: white;
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    .panel h2 {
-      margin-bottom: 15px;
-      color: #333;
-      font-size: 20px;
-      border-bottom: 2px solid #667eea;
-      padding-bottom: 8px;
-    }
-
-    /* 左侧：小棋盘库 */
-    .board-library {
-      max-height: 80vh;
-      overflow-y: auto;
-    }
-
-    .small-board-item {
-      background: #f8f9fa;
-      border: 2px solid #dee2e6;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 12px;
-      cursor: grab;
-      transition: all 0.2s;
-    }
-
-    .small-board-item:hover {
-      border-color: #667eea;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(102, 126, 234, 0.2);
-    }
-
-    .small-board-item.dragging {
-      opacity: 0.5;
-      cursor: grabbing;
-    }
-
-    .small-board-item.used {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .board-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    .board-color-badge {
-      width: 24px;
-      height: 24px;
-      border-radius: 4px;
-      border: 2px solid #fff;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    }
-
-    .board-color-badge.red { background: #DF2822; }
-    .board-color-badge.yellow { background: #EFC71E; }
-    .board-color-badge.blue { background: #3E577F; }
-    .board-color-badge.green { background: #3B991E; }
-
-    .preview-btn {
-      margin-left: auto;
-      background: #667eea;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      padding: 4px 8px;
-      cursor: pointer;
-      font-size: 16px;
-      transition: all 0.2s;
-    }
-
-    .preview-btn:hover {
-      background: #5568d3;
-      transform: scale(1.1);
-    }
-
-    .face-selector {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .face-btn {
-      flex: 1;
-      padding: 6px 12px;
-      border: 2px solid #dee2e6;
-      background: white;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 14px;
-      transition: all 0.2s;
-    }
-
-    .face-btn:hover {
-      border-color: #667eea;
-    }
-
-    .face-btn.active {
-      background: #667eea;
-      color: white;
-      border-color: #667eea;
-    }
-
-    /* 中间：大棋盘配置区 */
-    .board-config-area {
-      background: white;
-      border-radius: 12px;
-      padding: 30px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    .drop-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      gap: 20px;
-      margin-bottom: 30px;
-      aspect-ratio: 1;
-    }
-
-    .drop-zone {
-      border: 3px dashed #dee2e6;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 200px;
-      background: #f8f9fa;
-      transition: all 0.3s;
-      position: relative;
-    }
-
-    .drop-zone.drag-over {
-      border-color: #667eea;
-      background: #e7ecff;
-    }
-
-    .drop-zone.filled {
-      border-style: solid;
-      border-width: 3px;
-    }
-
-    .drop-zone.filled.red { border-color: #DF2822; background: rgba(223, 40, 34, 0.05); }
-    .drop-zone.filled.yellow { border-color: #EFC71E; background: rgba(239, 199, 30, 0.05); }
-    .drop-zone.filled.blue { border-color: #3E577F; background: rgba(62, 87, 127, 0.05); }
-    .drop-zone.filled.green { border-color: #3B991E; background: rgba(59, 153, 30, 0.05); }
-
-    .drop-zone-rotation {
-      font-size: 12px;
-      color: #999;
-      margin: 5px 0;
-    }
-
-    .drop-zone-preview {
-      margin: 10px 0;
-      border: 1px solid #dee2e6;
-      border-radius: 4px;
-    }
-
-    .preview-full-btn {
-      padding: 6px 12px;
-      background: #667eea;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      transition: all 0.2s;
-      margin-top: 10px;
-    }
-
-    .preview-full-btn:hover {
-      background: #5568d3;
-    }
-
-    .drop-zone-label {
-      font-size: 14px;
-      color: #6c757d;
-      margin-bottom: 10px;
-    }
-
-    .drop-zone-content {
+    .instruction {
       text-align: center;
-    }
-
-    .drop-zone-icon {
-      font-size: 48px;
-      margin-bottom: 10px;
-    }
-
-    .drop-zone-board-info {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-
-    .drop-zone-face-info {
-      font-size: 14px;
-      color: #6c757d;
-    }
-
-    .remove-btn {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: #dc3545;
       color: white;
-      border: none;
-      border-radius: 50%;
-      width: 30px;
-      height: 30px;
-      cursor: pointer;
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s;
-    }
-
-    .remove-btn:hover {
-      background: #c82333;
-      transform: scale(1.1);
-    }
-
-    /* 右侧：棋子位置配置 */
-    .robot-config {
-      max-height: 80vh;
-      overflow-y: auto;
-    }
-
-    .robot-item {
-      background: #f8f9fa;
-      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      background: rgba(255,255,255,0.1);
       padding: 15px;
-      margin-bottom: 15px;
-      border: 2px solid #dee2e6;
-      transition: all 0.3s;
+      border-radius: 8px;
+      backdrop-filter: blur(10px);
     }
-    
-    .robot-item.disabled {
-      opacity: 0.6;
-      background: #e9ecef;
-    }
-    
-    .config-warning {
-      background: #fff3cd;
-      color: #856404;
-      padding: 8px 12px;
-      border-radius: 4px;
-      margin: 10px 0;
-      font-size: 12px;
-      text-align: center;
-      border: 1px solid #ffeaa7;
-    }
-    
-    .board-preview-container {
-      margin-top: 12px;
+
+    .board-wrapper {
+      background: white;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
       display: flex;
       justify-content: center;
-    }
-    
-    .board-preview-canvas {
-      border: 2px solid #dee2e6;
-      border-radius: 6px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .robot-header {
-      display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
     }
 
-    .robot-icon {
+    #mainBoard {
+      border: 2px solid #42311B;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* 模态框样式 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 30px;
+      max-width: 90vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #e9ecef;
+    }
+
+    .modal-header h2 {
+      font-size: 24px;
+      color: #333;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 28px;
+      color: #999;
+      cursor: pointer;
+      padding: 0;
       width: 32px;
       height: 32px;
-      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: white;
-      font-weight: bold;
-      font-size: 16px;
-    }
-
-    .robot-icon.red { background: #DF2822; }
-    .robot-icon.yellow { background: #EFC71E; }
-    .robot-icon.blue { background: #3E577F; }
-    .robot-icon.green { background: #3B991E; }
-
-    .position-inputs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .input-group label {
-      font-size: 12px;
-      color: #6c757d;
-      font-weight: 500;
-    }
-
-    .input-group input {
-      padding: 8px;
-      border: 1px solid #ced4da;
       border-radius: 4px;
-      font-size: 14px;
+      transition: all 0.2s;
     }
 
-    .input-group input:focus {
-      outline: none;
-      border-color: #667eea;
-      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    .close-btn:hover {
+      background: #f8f9fa;
+      color: #333;
     }
 
-    .position-hint {
-      font-size: 11px;
-      color: #6c757d;
-      margin-top: 5px;
-    }
-
-    /* 底部：操作按钮和结果 */
-    .actions {
-      background: white;
-      border-radius: 12px;
-      padding: 20px;
-      margin-top: 20px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    .button-row {
-      display: flex;
+    /* 颜色选择 */
+    .color-selection {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 15px;
       margin-bottom: 20px;
     }
 
+    .color-option {
+      padding: 20px;
+      border: 3px solid transparent;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .color-option:hover:not(.disabled) {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+
+    .color-option.disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .color-option.red { background: #DF2822; }
+    .color-option.yellow { background: #EFC71E; }
+    .color-option.blue { background: #3E577F; }
+    .color-option.green { background: #3B991E; }
+
+    /* 棋盘选择 */
+    .board-selection {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .board-option {
+      background: #f8f9fa;
+      border: 3px solid #dee2e6;
+      border-radius: 12px;
+      padding: 15px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .board-option:hover {
+      border-color: #667eea;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    .board-option.selected {
+      border-color: #667eea;
+      background: #f0f4ff;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+    }
+
+    .board-option-header {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #495057;
+    }
+
+    .board-preview {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .board-preview canvas {
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+    }
+
+    .board-info {
+      text-align: center;
+      font-size: 12px;
+      color: #6c757d;
+    }
+
+    /* 棋子位置选择 */
+    .robot-position-grid {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .robot-position-grid canvas {
+      border: 2px solid #42311B;
+      border-radius: 4px;
+      cursor: crosshair;
+    }
+
+    .robot-info {
+      text-align: center;
+      margin-bottom: 15px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .robot-color-badge {
+      display: inline-block;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      margin-right: 10px;
+      vertical-align: middle;
+      border: 3px solid white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* 按钮 */
     .btn {
-      flex: 1;
       padding: 12px 24px;
       border: none;
       border-radius: 8px;
       font-size: 16px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+      transition: all 0.3s;
     }
 
     .btn-primary {
@@ -416,15 +267,6 @@
       box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
     }
 
-    .btn-secondary {
-      background: #6c757d;
-      color: white;
-    }
-
-    .btn-secondary:hover {
-      background: #5a6268;
-    }
-
     .btn-success {
       background: #28a745;
       color: white;
@@ -432,320 +274,173 @@
 
     .btn-success:hover {
       background: #218838;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+    }
+
+    .btn-block {
+      width: 100%;
+      margin-top: 20px;
     }
 
     .btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      transform: none !important;
     }
 
-    .result {
-      background: #e7f3ff;
-      border: 2px solid #667eea;
-      border-radius: 8px;
-      padding: 20px;
-      display: none;
-    }
-
-    .result.show {
-      display: block;
-    }
-
-    .result h3 {
-      color: #667eea;
-      margin-bottom: 15px;
-    }
-
-    .game-code-display {
-      background: white;
-      padding: 15px;
-      border-radius: 4px;
-      font-family: monospace;
-      font-size: 24px;
-      text-align: center;
-      font-weight: bold;
-      letter-spacing: 2px;
-      margin-bottom: 15px;
-      border: 2px solid #667eea;
-    }
-
-    .result-actions {
+    /* 进度指示器 */
+    .progress-indicator {
       display: flex;
-      gap: 10px;
-    }
-
-    .status-message {
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-      display: none;
-    }
-
-    .status-message.show {
-      display: block;
-    }
-
-    .status-message.error {
-      background: #f8d7da;
-      color: #721c24;
-      border: 1px solid #f5c6cb;
-    }
-
-    .status-message.success {
-      background: #d4edda;
-      color: #155724;
-      border: 1px solid #c3e6cb;
-    }
-
-    .status-message.warning {
-      background: #fff3cd;
-      color: #856404;
-      border: 1px solid #ffeaa7;
-    }
-
-    /* 滚动条样式 */
-    ::-webkit-scrollbar {
-      width: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: #f1f1f1;
-      border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: #667eea;
-      border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: #5568d3;
-    }
-
-    /* 预览模态框 */
-    .preview-modal {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.7);
-      display: flex;
-      align-items: center;
       justify-content: center;
-      z-index: 1000;
-      animation: fadeIn 0.3s;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .preview-content {
-      background: white;
-      border-radius: 12px;
-      padding: 30px;
-      max-width: 500px;
-      width: 90%;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-      animation: slideUp 0.3s;
-    }
-
-    @keyframes slideUp {
-      from {
-        transform: translateY(50px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
-    }
-
-    .preview-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      gap: 10px;
       margin-bottom: 20px;
     }
 
-    .preview-header h3 {
-      margin: 0;
-      color: #333;
-    }
-
-    .close-btn {
-      background: #dc3545;
-      color: white;
-      border: none;
+    .progress-step {
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      width: 36px;
-      height: 36px;
-      font-size: 24px;
-      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s;
+      font-weight: 600;
+      color: white;
+      background: #dee2e6;
+      transition: all 0.3s;
     }
 
-    .close-btn:hover {
-      background: #c82333;
-      transform: scale(1.1);
+    .progress-step.completed {
+      background: #28a745;
     }
 
-    .preview-tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      border-bottom: 2px solid #e9ecef;
+    .progress-step.active {
+      background: #667eea;
+      transform: scale(1.2);
     }
 
-    .preview-tab {
-      padding: 10px 20px;
-      background: transparent;
-      border: none;
-      border-bottom: 3px solid transparent;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-      color: #6c757d;
-      transition: all 0.2s;
+    .progress-step.red { background: #DF2822; }
+    .progress-step.yellow { background: #EFC71E; }
+    .progress-step.blue { background: #3E577F; }
+    .progress-step.green { background: #3B991E; }
+
+    /* 最终结果 */
+    .result-panel {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
     }
 
-    .preview-tab:hover {
-      color: #495057;
-    }
-
-    .preview-tab.active {
-      color: #667eea;
-      border-bottom-color: #667eea;
-    }
-
-    .preview-body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-    }
-
-    #previewCanvas {
+    .result-code {
+      background: white;
       border: 2px solid #dee2e6;
       border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      padding: 15px;
+      font-family: 'Courier New', monospace;
+      font-size: 18px;
+      text-align: center;
+      margin: 15px 0;
+      user-select: all;
     }
 
-    .preview-stats {
+    .action-buttons {
       display: flex;
-      gap: 20px;
-      font-size: 14px;
-      color: #495057;
+      gap: 10px;
     }
 
-    .preview-stats div {
-      padding: 8px 16px;
-      background: #f8f9fa;
-      border-radius: 4px;
+    .action-buttons .btn {
+      flex: 1;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>🎮 游戏配置器</h1>
-
-    <div class="main-grid">
-      <!-- 左侧：小棋盘库 -->
-      <div class="panel board-library">
-        <h2>📚 小棋盘库</h2>
-        <div id="boardLibrary">
-          <!-- 动态生成 -->
-        </div>
-      </div>
-
-      <!-- 中间：配置区 -->
-      <div class="board-config-area">
-        <h2 style="margin-bottom: 20px; color: #333;">🎲 拖拽小棋盘到对应位置</h2>
-        <div class="drop-grid">
-          <div class="drop-zone" data-position="topLeft">
-            <div class="drop-zone-label">左上 (Top Left)</div>
-            <div class="drop-zone-icon">📍</div>
-            <small style="color: #999;">旋转180°</small>
-          </div>
-          <div class="drop-zone" data-position="topRight">
-            <div class="drop-zone-label">右上 (Top Right)</div>
-            <div class="drop-zone-icon">📍</div>
-            <small style="color: #999;">旋转270°</small>
-          </div>
-          <div class="drop-zone" data-position="bottomLeft">
-            <div class="drop-zone-label">左下 (Bottom Left)</div>
-            <div class="drop-zone-icon">📍</div>
-            <small style="color: #999;">旋转90°</small>
-          </div>
-          <div class="drop-zone" data-position="bottomRight">
-            <div class="drop-zone-label">右下 (Bottom Right)</div>
-            <div class="drop-zone-icon">📍</div>
-            <small style="color: #999;">旋转0°</small>
-          </div>
-        </div>
-
-        <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin-top: 20px;">
-          <strong>💡 提示：</strong>
-          <ul style="margin-left: 20px; margin-top: 10px; line-height: 1.8;">
-            <li>必须选择4个<strong>不同颜色</strong>的小棋盘</li>
-            <li>每个小棋盘需要选择正面(A)或背面(B)</li>
-            <li>小棋盘会自动旋转，确保缺口在中央</li>
-            <li>拖拽小棋盘到对应位置即可</li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- 右侧：棋子位置 -->
-      <div class="panel robot-config">
-        <h2>🤖 棋子起始位置</h2>
-        <div id="robotConfig">
-          <!-- 动态生成 -->
-        </div>
-        <div class="position-hint">
-          * 坐标范围: 0-15，注意避开中央2x2禁区 (7,7)-(8,8)
-        </div>
-      </div>
+    <h1>🎯 游戏配置器</h1>
+    
+    <div class="instruction">
+      <strong>配置步骤：</strong><br>
+      1️⃣ 点击四个区域，依次选择小棋盘<br>
+      2️⃣ 设置四个棋子的起始位置<br>
+      3️⃣ 生成游戏编码并开始游戏
     </div>
 
-    <!-- 底部操作区 -->
-    <div class="actions">
-      <div class="status-message" id="statusMessage"></div>
-      
-      <div class="button-row">
-        <button class="btn btn-primary" id="generateBtn">
-          🎲 生成游戏编码
-        </button>
-        <button class="btn btn-secondary" id="randomBtn">
-          🎰 随机配置
-        </button>
-        <button class="btn btn-secondary" id="resetBtn">
-          🔄 重置
-        </button>
-      </div>
+    <div class="progress-indicator" id="progressIndicator">
+      <div class="progress-step" data-step="0">1</div>
+      <div class="progress-step" data-step="1">2</div>
+      <div class="progress-step" data-step="2">3</div>
+      <div class="progress-step" data-step="3">4</div>
+    </div>
 
-      <div class="result" id="resultPanel">
-        <h3>✅ 游戏编码生成成功</h3>
-        <div class="game-code-display" id="gameCodeDisplay"></div>
-        <div class="result-actions">
-          <button class="btn btn-success" id="copyBtn">
-            📋 复制编码
-          </button>
-          <button class="btn btn-primary" id="playBtn">
-            🎮 开始游戏
-          </button>
-        </div>
+    <div class="board-wrapper">
+      <canvas id="mainBoard" width="640" height="640"></canvas>
+    </div>
+
+    <div class="result-panel" id="resultPanel" style="display: none;">
+      <h3 style="text-align: center; margin-bottom: 15px;">✅ 配置完成！</h3>
+      <div class="result-code" id="gameCode">-</div>
+      <div class="action-buttons">
+        <button class="btn btn-success" id="playGameBtn">
+          🎮 开始游戏
+        </button>
+        <button class="btn btn-primary" id="copyCodeBtn">
+          📋 复制编码
+        </button>
+        <button class="btn btn-primary" id="resetBtn">
+          🔄 重新配置
+        </button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./game-config.js"></script>
+  <!-- 颜色选择模态框 -->
+  <div class="modal" id="colorModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>选择小棋盘颜色</h2>
+        <button class="close-btn" id="closeColorModal">&times;</button>
+      </div>
+      <div class="color-selection" id="colorSelection">
+        <!-- 动态生成 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 棋盘选择模态框 -->
+  <div class="modal" id="boardModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="boardModalTitle">选择棋盘</h2>
+        <button class="close-btn" id="closeBoardModal">&times;</button>
+      </div>
+      <div class="board-selection" id="boardSelection">
+        <!-- 动态生成 -->
+      </div>
+      <button class="btn btn-primary btn-block" id="confirmBoardBtn" disabled>
+        确认选择
+      </button>
+    </div>
+  </div>
+
+  <!-- 棋子位置选择模态框 -->
+  <div class="modal" id="robotModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>设置棋子起始位置</h2>
+        <button class="close-btn" id="closeRobotModal">&times;</button>
+      </div>
+      <div class="robot-info" id="robotInfo">
+        <!-- 动态生成 -->
+      </div>
+      <div class="robot-position-grid">
+        <canvas id="robotPositionCanvas" width="640" height="640"></canvas>
+      </div>
+      <button class="btn btn-primary btn-block" id="confirmRobotBtn" disabled>
+        确认位置
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="./game-config-interactive.js"></script>
 </body>
 </html>
-
