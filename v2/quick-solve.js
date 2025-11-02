@@ -193,12 +193,16 @@ class QuickSolveApp {
     const canvas = e.target;
     const rect = canvas.getBoundingClientRect();
     
-    // 最精确的方案：考虑所有CSS属性
+    // 最精确的方案：直接使用canvas的内部坐标系
     // 1. 获取点击位置相对于viewport的坐标
     const clientX = e.clientX;
     const clientY = e.clientY;
     
-    // 2. 获取canvas的所有CSS属性
+    // 2. 获取canvas边界框的位置（包含边框）
+    const canvasLeft = rect.left;
+    const canvasTop = rect.top;
+    
+    // 3. 获取边框和padding宽度
     const style = window.getComputedStyle(canvas);
     const borderLeft = parseFloat(style.borderLeftWidth) || 0;
     const borderTop = parseFloat(style.borderTopWidth) || 0;
@@ -209,15 +213,15 @@ class QuickSolveApp {
     const paddingRight = parseFloat(style.paddingRight) || 0;
     const paddingBottom = parseFloat(style.paddingBottom) || 0;
     
-    // 3. 计算相对于canvas内容区域的坐标（减去边框和padding）
-    const canvasContentX = clientX - rect.left - borderLeft - paddingLeft;
-    const canvasContentY = clientY - rect.top - borderTop - paddingTop;
+    // 4. 计算相对于canvas内容区域的坐标（减去边框和padding）
+    const canvasContentX = clientX - canvasLeft - borderLeft - paddingLeft;
+    const canvasContentY = clientY - canvasTop - borderTop - paddingTop;
     
-    // 4. 计算内容区域的实际尺寸（减去边框和padding）
+    // 5. 计算内容区域的实际尺寸（减去边框和padding）
     const contentWidth = rect.width - borderLeft - borderRight - paddingLeft - paddingRight;
     const contentHeight = rect.height - borderTop - borderBottom - paddingTop - paddingBottom;
     
-    // 5. 计算格子坐标（基于显示尺寸）
+    // 6. 计算格子坐标（基于显示尺寸）
     const cellWidth = contentWidth / 16;
     const cellHeight = contentHeight / 16;
     const x = Math.floor(canvasContentX / cellWidth);
@@ -227,7 +231,7 @@ class QuickSolveApp {
     if (this.phase === 'robot') {
       console.log('[Click Debug - With Padding]', {
         '1. 点击位置': `(${clientX.toFixed(2)}, ${clientY.toFixed(2)})`,
-        '2. Canvas位置': `left=${rect.left.toFixed(2)}, top=${rect.top.toFixed(2)}`,
+        '2. Canvas位置': `left=${canvasLeft.toFixed(2)}, top=${canvasTop.toFixed(2)}`,
         '3. Canvas尺寸': `${rect.width.toFixed(2)} x ${rect.height.toFixed(2)}`,
         '4. 边框': `L:${borderLeft} T:${borderTop} R:${borderRight} B:${borderBottom}`,
         '5. Padding': `L:${paddingLeft} T:${paddingTop} R:${paddingRight} B:${paddingBottom}`,
@@ -235,7 +239,7 @@ class QuickSolveApp {
         '7. 内容区尺寸': `${contentWidth.toFixed(2)} x ${contentHeight.toFixed(2)}`,
         '8. 格子大小': `${cellWidth.toFixed(2)} x ${cellHeight.toFixed(2)}`,
         '9. 格子坐标': `(${x}, ${y})`,
-        '计算': `(${clientX.toFixed(2)} - ${rect.left.toFixed(2)} - ${borderLeft} - ${paddingLeft}) / ${cellWidth.toFixed(2)} = ${(canvasContentX / cellWidth).toFixed(4)} → ${x}`
+        '计算': `(${clientX.toFixed(2)} - ${canvasLeft.toFixed(2)} - ${borderLeft} - ${paddingLeft}) / ${cellWidth.toFixed(2)} = ${canvasContentX.toFixed(2)} / ${cellWidth.toFixed(2)} = ${(canvasContentX / cellWidth).toFixed(4)} → ${x}`
       });
       
       // 可视化
