@@ -320,10 +320,10 @@
     test('基本移动模拟 - 向右移动', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 0, 0, 'red'),
-        new Robot(1, 8, 0, 'yellow'),
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 0, 0),
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       const pathFinder = new PathFinder(board, robots);
@@ -345,10 +345,10 @@
     test('移动遇到边界停止', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 15, 0, 'red'),
-        new Robot(1, 8, 0, 'yellow'),
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 15, 0),
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       const pathFinder = new PathFinder(board, robots);
@@ -368,10 +368,10 @@
     test('移动遇到其他棋子停止', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 0, 0, 'red'),
-        new Robot(1, 5, 0, 'yellow'), // 挡在红色棋子的路上
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 0, 0),
+        new Robot('yellow', 5, 0), // 挡在红色棋子的路上
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       const pathFinder = new PathFinder(board, robots);
@@ -391,10 +391,10 @@
     test('移动遇到中央区域停止', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 5, 7, 'red'),
-        new Robot(1, 8, 0, 'yellow'),
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 5, 7),
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       const pathFinder = new PathFinder(board, robots);
@@ -414,10 +414,10 @@
     test('简单路径搜索 - 直接到达', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 0, 0, 'red'),
-        new Robot(1, 8, 0, 'yellow'),
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 0, 0),
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       const pathFinder = new PathFinder(board, robots);
@@ -437,10 +437,10 @@
     test('获取棋子的所有可能移动', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 5, 5, 'red'),
-        new Robot(1, 8, 0, 'yellow'),
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 5, 5),
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       const pathFinder = new PathFinder(board, robots);
@@ -460,10 +460,10 @@
     test('棋子已在目标位置', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 6, 6, 'red'), // 已经在目标位置
-        new Robot(1, 8, 0, 'yellow'),
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 6, 6), // 已经在目标位置
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       const pathFinder = new PathFinder(board, robots);
@@ -480,10 +480,10 @@
     test('分光镜折射 - 异色棋子', () => {
       const { board } = createPrismTestBoard();
       const robots = [
-        new Robot(0, 0, 3, 'red'), // 红色棋子
-        new Robot(1, 8, 0, 'yellow'),
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 0, 3), // 红色棋子
+        new Robot('yellow', 8, 0),
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       // 分光镜在(3,3)，颜色是yellow，方向是\
@@ -509,10 +509,10 @@
     test('分光镜折射 - 同色棋子直通', () => {
       const { board } = createPrismTestBoard();
       const robots = [
-        new Robot(0, 8, 0, 'red'),
-        new Robot(1, 0, 3, 'yellow'), // 黄色棋子
-        new Robot(2, 0, 8, 'blue'),
-        new Robot(3, 8, 8, 'green')
+        new Robot('red', 8, 0),
+        new Robot('yellow', 0, 3), // 黄色棋子
+        new Robot('blue', 0, 8),
+        new Robot('green', 8, 8)
       ];
       
       // 分光镜在(3,3)，颜色是yellow
@@ -540,10 +540,10 @@
     test('性能测试 - 复杂搜索', () => {
       const { board } = createSimpleTestBoard();
       const robots = [
-        new Robot(0, 0, 0, 'red'),
-        new Robot(1, 15, 0, 'yellow'),
-        new Robot(2, 0, 15, 'blue'),
-        new Robot(3, 15, 15, 'green')
+        new Robot('red', 0, 0),
+        new Robot('yellow', 15, 0),
+        new Robot('blue', 0, 15),
+        new Robot('green', 15, 15)
       ];
       
       const pathFinder = new PathFinder(board, robots);
