@@ -221,11 +221,16 @@
         faces: [
           {
             id: 0,
-            walls: [],
+            walls: [
+              // 添加一些墙壁作为"停靠点"，使得可以精确停在某些位置
+              { x: 3, y: 2, sides: ['bottom'] },  // 在(3,2)下方有墙
+              { x: 2, y: 3, sides: ['right'] }    // 在(2,3)右侧有墙
+            ],
             prisms: [],
             targets: [
-              // 使用(3,3)作为终点，旋转180度后变成(4,4)，不在缺口位置
-              { x: 3, y: 3, shape: 'circle', color: 'rainbow', id: 'target-0' }
+              // 使用(3,2)作为终点，旋转180度后变成(4,5)
+              // 这个位置更容易到达
+              { x: 3, y: 2, shape: 'circle', color: 'rainbow', id: 'target-0' }
             ]
           }
         ]
