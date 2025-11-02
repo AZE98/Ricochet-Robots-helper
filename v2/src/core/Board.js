@@ -87,12 +87,15 @@ export class Board {
     }
     
     // 设置外边界墙壁
+    let boundaryWalls = 0;
     for (let i = 0; i < this.size; i++) {
       this.cells[0][i].setWall('top', true);
       this.cells[this.size - 1][i].setWall('bottom', true);
       this.cells[i][0].setWall('left', true);
       this.cells[i][this.size - 1].setWall('right', true);
+      boundaryWalls += 4;
     }
+    console.log(`[Board] 外边界墙壁: ${boundaryWalls} 段`);
   }
   
   /**
@@ -164,8 +167,21 @@ export class Board {
       const rotatedCells = smallBoard.rotateCells(boardConfig.faceId, angle);
       console.log(`[Board] 旋转后的格子数组大小: ${rotatedCells.length}×${rotatedCells[0]?.length}`);
       
+      // 统计旋转后小地图的墙壁数量
+      let sourceWallCount = 0;
+      for (let sy = 0; sy < CONSTANTS.SMALL_BOARD_SIZE; sy++) {
+        for (let sx = 0; sx < CONSTANTS.SMALL_BOARD_SIZE; sx++) {
+          const sc = rotatedCells[sy][sx];
+          ['top', 'right', 'bottom', 'left'].forEach(side => {
+            if (sc.hasWall(side)) sourceWallCount++;
+          });
+        }
+      }
+      console.log(`[Board] 旋转后小地图总墙壁数: ${sourceWallCount}`);
+      
       // 复制到大棋盘
       let wallCount = 0;
+      let skippedWalls = 0;
       let prismCount = 0;
       let targetCount = 0;
       
@@ -181,6 +197,8 @@ export class Board {
               if (!this.isOuterBoundary(offset.x + x, offset.y + y, side)) {
                 targetCell.setWall(side, true);
                 wallCount++;
+              } else {
+                skippedWalls++;
               }
             }
           });
@@ -205,7 +223,9 @@ export class Board {
       }
       
       console.log(`[Board] 位置 ${position} 完成:`, {
-        walls: wallCount,
+        sourceWalls: sourceWallCount,
+        copiedWalls: wallCount,
+        skippedWalls: skippedWalls,
         prisms: prismCount,
         targets: targetCount
       });
