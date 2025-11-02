@@ -200,7 +200,7 @@ class QuickSolveApp {
     const canvasX = clickX * scaleX;
     const canvasY = clickY * scaleY;
     
-    // 计算格子坐标（使用canvas.width而不是this.canvasSize）
+    // 计算格子坐标（BoardRenderer.padding = 0，直接计算）
     const cellSize = canvas.width / 16;
     const x = Math.floor(canvasX / cellSize);
     const y = Math.floor(canvasY / cellSize);
@@ -233,7 +233,7 @@ class QuickSolveApp {
       console.log(`   canvasX = ${clickX.toFixed(2)} × ${scaleX.toFixed(4)} = ${canvasX.toFixed(2)}px`);
       console.log(`   canvasY = ${clickY.toFixed(2)} × ${scaleY.toFixed(4)} = ${canvasY.toFixed(2)}px`);
       
-      console.log('\n📏 6. 格子坐标计算:');
+      console.log('\n📏 6. 格子坐标计算 (BoardRenderer.padding = 0):');
       console.log(`   cellSize = ${canvas.width} / 16 = ${cellSize.toFixed(2)}px`);
       console.log(`   gridX = floor(${canvasX.toFixed(2)} / ${cellSize.toFixed(2)}) = floor(${(canvasX/cellSize).toFixed(4)}) = ${x}`);
       console.log(`   gridY = floor(${canvasY.toFixed(2)} / ${cellSize.toFixed(2)}) = floor(${(canvasY/cellSize).toFixed(4)}) = ${y}`);

@@ -18,7 +18,7 @@ export class BoardRenderer {
     // 渲染配置
     this.cellSize = 40;
     this.wallWidth = 3;
-    this.padding = 20;
+    this.padding = 0;  // 设置为0，让棋盘占满整个canvas
     
     if (board) {
       this.initCanvas();
