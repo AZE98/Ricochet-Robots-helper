@@ -155,14 +155,23 @@ export class BoardRenderer {
    * 绘制所有格子和墙壁
    */
   drawCells() {
+    let totalWalls = 0;
+    
     for (let y = 0; y < this.board.size; y++) {
       for (let x = 0; x < this.board.size; x++) {
         const cell = this.board.getCell(x, y);
         if (cell) {
+          // 统计墙壁数量
+          ['top', 'right', 'bottom', 'left'].forEach(side => {
+            if (cell.hasWall(side)) totalWalls++;
+          });
+          
           this.drawCell(x, y, cell);
         }
       }
     }
+    
+    console.log(`[BoardRenderer] 渲染了 ${totalWalls} 段墙壁`);
   }
   
   /**
@@ -175,8 +184,10 @@ export class BoardRenderer {
     const px = this.padding + x * this.cellSize;
     const py = this.padding + y * this.cellSize;
     
-    // 完全不绘制网格线，只依靠墙壁来显示边界
-    // 这样可以获得最干净的视觉效果
+    // 绘制格子边框（网格）
+    this.ctx.strokeStyle = this.colors.grid;
+    this.ctx.lineWidth = 1;
+    this.ctx.strokeRect(px, py, this.cellSize, this.cellSize);
     
     // 绘制墙壁
     this.ctx.strokeStyle = this.colors.wall;

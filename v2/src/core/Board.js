@@ -248,6 +248,22 @@ export class Board {
     }
     
     console.log('[Board] 内部边界墙壁设置：垂直12段 + 水平12段 = 24段');
+    
+    // 验证墙壁是否正确设置
+    let verticalCount = 0;
+    let horizontalCount = 0;
+    
+    for (let y = 0; y < this.size; y++) {
+      if (y >= 7 && y <= 8) continue;
+      if (this.cells[y][7].hasWall('right')) verticalCount++;
+    }
+    
+    for (let x = 0; x < this.size; x++) {
+      if (x >= 7 && x <= 8) continue;
+      if (this.cells[7][x].hasWall('bottom')) horizontalCount++;
+    }
+    
+    console.log(`[Board] 验证：垂直墙壁 ${verticalCount}/12, 水平墙壁 ${horizontalCount}/12`);
   }
   
   /**
