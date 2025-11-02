@@ -26,7 +26,7 @@ export class BoardRenderer {
     
     // 颜色配置
     this.colors = {
-      background: '#E3C7AB',  // 格子背景色
+      background: '#FFFCF6',  // 格子背景色（浅米白色）
       grid: '#d4b89a',        // 网格线（稍深一点）
       wall: '#42311B',        // 墙壁颜色
       central: '#999999',     // 暂时保留，不再使用
