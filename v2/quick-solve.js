@@ -217,7 +217,7 @@ class QuickSolveApp {
     const x = Math.floor(contentX / displayCellSize);
     const y = Math.floor(contentY / displayCellSize);
     
-    // 调试日志
+    // 调试日志和可视化
     if (this.phase === 'robot') {
       console.log('[Click Debug - With Border]', {
         'rect.left': rect.left.toFixed(2),
@@ -236,8 +236,12 @@ class QuickSolveApp {
         'contentHeight': contentHeight.toFixed(2),
         'displayCellSize': displayCellSize.toFixed(2),
         'gridX': x,
-        'gridY': y
+        'gridY': y,
+        '计算': `${contentX.toFixed(2)} / ${displayCellSize.toFixed(2)} = ${(contentX / displayCellSize).toFixed(4)}`
       });
+      
+      // 可视化：在canvas上绘制点击位置和计算出的格子
+      this.visualizeClick(contentX, contentY, x, y, displayCellSize);
     }
     
     // 边界检查
@@ -296,6 +300,56 @@ class QuickSolveApp {
     if (allSet) {
       this.startTargetPhase();
     }
+  }
+  
+  visualizeClick(contentX, contentY, gridX, gridY, displayCellSize) {
+    const canvas = document.getElementById('mainBoard');
+    const ctx = canvas.getContext('2d');
+    
+    // 保存当前状态
+    ctx.save();
+    
+    // 计算canvas内部坐标系的缩放比例
+    const scaleX = canvas.width / (displayCellSize * 16);
+    const scaleY = canvas.height / (displayCellSize * 16);
+    
+    // 转换到canvas内部坐标
+    const internalX = contentX * scaleX;
+    const internalY = contentY * scaleY;
+    const internalCellSize = canvas.width / 16;
+    
+    // 绘制点击位置（红色十字）
+    ctx.strokeStyle = 'red';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(internalX - 10, internalY);
+    ctx.lineTo(internalX + 10, internalY);
+    ctx.moveTo(internalX, internalY - 10);
+    ctx.lineTo(internalX, internalY + 10);
+    ctx.stroke();
+    
+    // 绘制计算出的格子（绿色边框）
+    ctx.strokeStyle = 'lime';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(
+      gridX * internalCellSize,
+      gridY * internalCellSize,
+      internalCellSize,
+      internalCellSize
+    );
+    
+    // 添加文字标签
+    ctx.fillStyle = 'red';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(`(${gridX},${gridY})`, internalX + 15, internalY - 5);
+    
+    // 恢复状态
+    ctx.restore();
+    
+    // 1秒后清除可视化
+    setTimeout(() => {
+      this.renderMainBoard();
+    }, 1000);
   }
   
   handleTargetClick(x, y) {
