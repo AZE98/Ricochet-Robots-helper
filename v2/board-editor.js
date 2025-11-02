@@ -30,6 +30,7 @@ class BoardEditor {
   init() {
     this.initGrid();
     this.bindEvents();
+    this.updateToolOptions(); // 初始化工具选项显示
     this.updateDisplay();
   }
   
