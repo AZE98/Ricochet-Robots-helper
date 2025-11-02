@@ -161,7 +161,6 @@
       height: 50px;
       border: 1px solid #ddd;
       position: relative;
-      cursor: pointer;
       background: white;
     }
     
@@ -171,6 +170,46 @@
     
     .grid-cell.gap {
       background: #ffe6e6;
+    }
+    
+    /* 可点击的边缘区域 */
+    .cell-edge {
+      position: absolute;
+      cursor: pointer;
+      background: transparent;
+      transition: background 0.2s;
+    }
+    
+    .cell-edge:hover {
+      background: rgba(102, 126, 234, 0.3);
+    }
+    
+    .cell-edge.top {
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+    }
+    
+    .cell-edge.right {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 8px;
+    }
+    
+    .cell-edge.bottom {
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+    }
+    
+    .cell-edge.left {
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 8px;
     }
     
     .cell-wall {
@@ -213,19 +252,49 @@
       transform: translate(-50%, -50%);
       font-size: 30px;
       font-weight: bold;
+      text-shadow: 0 0 3px rgba(255,255,255,0.8);
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
     }
     
-    .cell-prism.red { color: #e74c3c; }
-    .cell-prism.yellow { color: #f39c12; }
-    .cell-prism.blue { color: #3498db; }
-    .cell-prism.green { color: #2ecc71; }
+    .cell-prism.red { 
+      color: #e74c3c;
+      background: rgba(231, 76, 60, 0.1);
+      border: 2px solid #e74c3c;
+    }
+    .cell-prism.yellow { 
+      color: #f39c12;
+      background: rgba(243, 156, 18, 0.1);
+      border: 2px solid #f39c12;
+    }
+    .cell-prism.blue { 
+      color: #3498db;
+      background: rgba(52, 152, 219, 0.1);
+      border: 2px solid #3498db;
+    }
+    .cell-prism.green { 
+      color: #2ecc71;
+      background: rgba(46, 204, 113, 0.1);
+      border: 2px solid #2ecc71;
+    }
     
     .cell-target {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 24px;
+      font-size: 28px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 2px solid currentColor;
     }
     
     .cell-coord {
@@ -407,14 +476,9 @@
           </div>
         </div>
         
-        <div class="tool-section" id="wallOptions">
-          <h3>墙壁方向</h3>
-          <div class="wall-buttons">
-            <button class="tool-btn" data-wall="top">↑ 上</button>
-            <button class="tool-btn" data-wall="right">→ 右</button>
-            <button class="tool-btn" data-wall="bottom">↓ 下</button>
-            <button class="tool-btn" data-wall="left">← 左</button>
-          </div>
+        <div class="tool-section" id="wallOptions" style="display:none;">
+          <h3>墙壁设置</h3>
+          <p style="font-size: 12px; color: #6c757d; margin: 0;">点击格子的边缘来添加/移除墙壁</p>
         </div>
         
         <div class="tool-section" id="targetOptions" style="display:none;">
@@ -453,7 +517,10 @@
         </div>
         
         <div class="alert alert-info">
-          💡 提示：点击格子应用当前工具。(0,0)是左上角缺口，不要放置终点。
+          💡 提示：
+          <br>• 点击格子<strong>边缘</strong>添加/移除墙壁
+          <br>• 点击格子<strong>中心</strong>添加终点/分光镜
+          <br>• (0,0)是缺口，不可放置终点
         </div>
       </div>
       

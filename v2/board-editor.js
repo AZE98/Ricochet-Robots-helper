@@ -58,7 +58,18 @@ class BoardEditor {
         coord.textContent = `${x},${y}`;
         cell.appendChild(coord);
         
-        // 点击事件
+        // 添加可点击的边缘
+        ['top', 'right', 'bottom', 'left'].forEach(side => {
+          const edge = document.createElement('div');
+          edge.className = `cell-edge ${side}`;
+          edge.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.handleEdgeClick(x, y, side);
+          });
+          cell.appendChild(edge);
+        });
+        
+        // 点击格子中心（用于放置终点和分光镜）
         cell.addEventListener('click', () => this.handleCellClick(x, y));
         
         row.appendChild(cell);
@@ -89,19 +100,10 @@ class BoardEditor {
       });
     });
     
-    // 墙壁方向
-    document.querySelectorAll('[data-wall]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const wall = btn.dataset.wall;
-        if (btn.classList.contains('active')) {
-          btn.classList.remove('active');
-          this.selectedWalls = this.selectedWalls.filter(w => w !== wall);
-        } else {
-          btn.classList.add('active');
-          this.selectedWalls.push(wall);
-        }
-      });
-    });
+    // 墙壁方向（移除，不再需要）
+    // document.querySelectorAll('[data-wall]').forEach(btn => {
+    //   ...
+    // });
     
     // 终点形状
     document.querySelectorAll('[data-shape]').forEach(btn => {
@@ -157,6 +159,7 @@ class BoardEditor {
   }
   
   updateToolOptions() {
+    // 墙壁工具显示提示
     document.getElementById('wallOptions').style.display = 
       this.currentTool === 'wall' ? 'block' : 'none';
     document.getElementById('targetOptions').style.display = 
@@ -165,15 +168,140 @@ class BoardEditor {
       this.currentTool === 'prism' ? 'block' : 'none';
   }
   
+  handleEdgeClick(x, y, side) {
+    if (this.currentTool !== 'wall' && this.currentTool !== 'erase') {
+      return;
+    }
+    
+    const face = this.boardData.faces[this.currentFace];
+    
+    if (this.currentTool === 'wall') {
+      this.toggleWall(face, x, y, side);
+    } else if (this.currentTool === 'erase') {
+      this.removeWall(face, x, y, side);
+    }
+    
+    this.updateDisplay();
+  }
+  
+  toggleWall(face, x, y, side) {
+    let wallData = face.walls.find(w => w.x === x && w.y === y);
+    
+    if (!wallData) {
+      wallData = { x, y, sides: [] };
+      face.walls.push(wallData);
+    }
+    
+    // 切换墙壁状态
+    const index = wallData.sides.indexOf(side);
+    if (index >= 0) {
+      // 移除墙壁
+      wallData.sides.splice(index, 1);
+      
+      // 同时移除相邻格子的对应墙壁
+      const opposite = {
+        'top': { dx: 0, dy: -1, side: 'bottom' },
+        'bottom': { dx: 0, dy: 1, side: 'top' },
+        'left': { dx: -1, dy: 0, side: 'right' },
+        'right': { dx: 1, dy: 0, side: 'left' }
+      };
+      
+      const adj = opposite[side];
+      const adjX = x + adj.dx;
+      const adjY = y + adj.dy;
+      
+      if (adjX >= 0 && adjX < this.size && adjY >= 0 && adjY < this.size) {
+        const adjWall = face.walls.find(w => w.x === adjX && w.y === adjY);
+        if (adjWall) {
+          const adjIndex = adjWall.sides.indexOf(adj.side);
+          if (adjIndex >= 0) {
+            adjWall.sides.splice(adjIndex, 1);
+          }
+          if (adjWall.sides.length === 0) {
+            face.walls = face.walls.filter(w => !(w.x === adjX && w.y === adjY));
+          }
+        }
+      }
+      
+      if (wallData.sides.length === 0) {
+        face.walls = face.walls.filter(w => !(w.x === x && w.y === y));
+      }
+    } else {
+      // 添加墙壁
+      wallData.sides.push(side);
+      
+      // 同时添加相邻格子的对应墙壁
+      const opposite = {
+        'top': { dx: 0, dy: -1, side: 'bottom' },
+        'bottom': { dx: 0, dy: 1, side: 'top' },
+        'left': { dx: -1, dy: 0, side: 'right' },
+        'right': { dx: 1, dy: 0, side: 'left' }
+      };
+      
+      const adj = opposite[side];
+      const adjX = x + adj.dx;
+      const adjY = y + adj.dy;
+      
+      if (adjX >= 0 && adjX < this.size && adjY >= 0 && adjY < this.size) {
+        let adjWall = face.walls.find(w => w.x === adjX && w.y === adjY);
+        if (!adjWall) {
+          adjWall = { x: adjX, y: adjY, sides: [] };
+          face.walls.push(adjWall);
+        }
+        if (!adjWall.sides.includes(adj.side)) {
+          adjWall.sides.push(adj.side);
+        }
+      }
+    }
+    
+    this.sortWalls(face);
+  }
+  
+  removeWall(face, x, y, side) {
+    let wallData = face.walls.find(w => w.x === x && w.y === y);
+    if (!wallData) return;
+    
+    const index = wallData.sides.indexOf(side);
+    if (index >= 0) {
+      wallData.sides.splice(index, 1);
+      
+      // 同时移除相邻格子的对应墙壁
+      const opposite = {
+        'top': { dx: 0, dy: -1, side: 'bottom' },
+        'bottom': { dx: 0, dy: 1, side: 'top' },
+        'left': { dx: -1, dy: 0, side: 'right' },
+        'right': { dx: 1, dy: 0, side: 'left' }
+      };
+      
+      const adj = opposite[side];
+      const adjX = x + adj.dx;
+      const adjY = y + adj.dy;
+      
+      if (adjX >= 0 && adjX < this.size && adjY >= 0 && adjY < this.size) {
+        const adjWall = face.walls.find(w => w.x === adjX && w.y === adjY);
+        if (adjWall) {
+          const adjIndex = adjWall.sides.indexOf(adj.side);
+          if (adjIndex >= 0) {
+            adjWall.sides.splice(adjIndex, 1);
+          }
+          if (adjWall.sides.length === 0) {
+            face.walls = face.walls.filter(w => !(w.x === adjX && w.y === adjY));
+          }
+        }
+      }
+      
+      if (wallData.sides.length === 0) {
+        face.walls = face.walls.filter(w => !(w.x === x && w.y === y));
+      }
+    }
+    
+    this.sortWalls(face);
+  }
+  
   handleCellClick(x, y) {
     const face = this.boardData.faces[this.currentFace];
     
     switch (this.currentTool) {
-      case 'wall':
-        if (this.selectedWalls.length > 0) {
-          this.addWall(face, x, y);
-        }
-        break;
       case 'target':
         this.addTarget(face, x, y);
         break;
@@ -183,31 +311,25 @@ class BoardEditor {
       case 'erase':
         this.eraseCell(face, x, y);
         break;
+      // wall工具通过边缘处理
     }
     
     this.updateDisplay();
   }
   
   addWall(face, x, y) {
-    // 查找或创建墙壁数据
-    let wallData = face.walls.find(w => w.x === x && w.y === y);
-    
-    if (!wallData) {
-      wallData = { x, y, sides: [] };
-      face.walls.push(wallData);
-    }
-    
-    // 添加选中的墙壁
-    this.selectedWalls.forEach(side => {
-      if (!wallData.sides.includes(side)) {
-        wallData.sides.push(side);
-      }
+    // 不再使用，保留以防万一
+  }
+  
+  addWallToCell(face, x, y, side) {
+    // 不再使用，保留以防万一
+  }
+  
+  sortWalls(face) {
+    face.walls.sort((a, b) => {
+      if (a.y !== b.y) return a.y - b.y;
+      return a.x - b.x;
     });
-    
-    // 如果没有墙壁了，删除该项
-    if (wallData.sides.length === 0) {
-      face.walls = face.walls.filter(w => !(w.x === x && w.y === y));
-    }
   }
   
   addTarget(face, x, y) {
@@ -228,6 +350,21 @@ class BoardEditor {
       color: this.selectedColor,
       id: id
     });
+    
+    // 排序
+    this.sortTargets(face);
+  }
+  
+  sortTargets(face) {
+    face.targets.sort((a, b) => {
+      if (a.y !== b.y) return a.y - b.y;
+      return a.x - b.x;
+    });
+    
+    // 重新生成ID
+    face.targets.forEach((target, index) => {
+      target.id = `B${this.boardData.id}F${this.currentFace}T${index + 1}`;
+    });
   }
   
   addPrism(face, x, y) {
@@ -239,6 +376,16 @@ class BoardEditor {
       x, y,
       direction: this.selectedPrismDir,
       color: this.selectedPrismColor
+    });
+    
+    // 排序
+    this.sortPrisms(face);
+  }
+  
+  sortPrisms(face) {
+    face.prisms.sort((a, b) => {
+      if (a.y !== b.y) return a.y - b.y;
+      return a.x - b.x;
     });
   }
   
