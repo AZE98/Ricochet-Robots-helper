@@ -120,7 +120,16 @@ export class PathFinder {
           // 检查目标棋子是否到达终点
           const movedRobot = newRobots.find(r => r.color === targetRobot.color);
           if (movedRobot.x === targetPos.x && movedRobot.y === targetPos.y) {
-            // 找到解！
+            // 找到解！但需要检查是否至少2步
+            const newSteps = current.steps + 1;
+            
+            // 游戏规则：不允许1步直达（除非已经在相邻位置需要多步到达）
+            // 这里我们简单地要求至少2步
+            if (newSteps < 2) {
+              // 1步就到了，不符合规则，继续搜索
+              continue;
+            }
+            
             const finalPath = [...current.path, {
               robotColor: robot.color,
               direction: direction,
@@ -131,7 +140,7 @@ export class PathFinder {
             
             return {
               success: true,
-              steps: current.steps + 1,
+              steps: newSteps,
               path: finalPath,
               statesExplored,
               time: performance.now() - startTime
