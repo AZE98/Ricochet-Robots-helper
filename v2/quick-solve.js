@@ -102,18 +102,20 @@ class QuickSolveApp {
     
     maxSize = Math.max(maxSize, 200);
     
-    // 使用整数cellSize，但canvasSize不要Math.floor，保持精确
+    // 使用整数cellSize
     this.cellSize = Math.floor(maxSize / 16);
     this.canvasSize = this.cellSize * 16;
     
-    // 设置canvas的实际分辨率和显示大小完全一致
+    // 关键修复：canvas的内部分辨率和CSS显示大小必须完全一致
+    // 不设置style.width/height，让canvas自然显示为其内部分辨率大小
     canvas.width = this.canvasSize;
     canvas.height = this.canvasSize;
-    canvas.style.width = this.canvasSize + 'px';
-    canvas.style.height = this.canvasSize + 'px';
-    // 移除maxWidth/maxHeight，避免CSS缩放导致坐标偏移
-    canvas.style.maxWidth = 'none';
-    canvas.style.maxHeight = 'none';
+    
+    // 清除所有可能的CSS尺寸设置，让canvas使用其内部分辨率
+    canvas.style.width = '';
+    canvas.style.height = '';
+    canvas.style.maxWidth = '';
+    canvas.style.maxHeight = '';
   }
   
   initUI() {
@@ -195,35 +197,23 @@ class QuickSolveApp {
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
     
-    // 计算缩放比例：canvas内部分辨率 / 显示大小
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    
-    // 转换为canvas内部坐标
-    const canvasX = clickX * scaleX;
-    const canvasY = clickY * scaleY;
-    
-    // 计算格子坐标（使用canvas.width而不是this.canvasSize）
-    const cellSize = canvas.width / 16;
-    const x = Math.floor(canvasX / cellSize);
-    const y = Math.floor(canvasY / cellSize);
+    // 关键修复：直接使用显示区域的尺寸计算格子坐标
+    // 不进行坐标转换，避免缩放比例导致的误差
+    const displayCellSize = rect.width / 16;
+    const x = Math.floor(clickX / displayCellSize);
+    const y = Math.floor(clickY / displayCellSize);
     
     // 调试日志
     if (this.phase === 'robot') {
-      console.log('[Click Debug]', {
+      console.log('[Click Debug - New Method]', {
         clickX: clickX.toFixed(2),
         clickY: clickY.toFixed(2),
         rectWidth: rect.width.toFixed(2),
         rectHeight: rect.height.toFixed(2),
-        canvasWidth: canvas.width,
-        canvasHeight: canvas.height,
-        scaleX: scaleX.toFixed(4),
-        scaleY: scaleY.toFixed(4),
-        canvasX: canvasX.toFixed(2),
-        canvasY: canvasY.toFixed(2),
-        cellSize: cellSize.toFixed(2),
+        displayCellSize: displayCellSize.toFixed(2),
         gridX: x,
-        gridY: y
+        gridY: y,
+        calculation: `${clickX.toFixed(2)} / ${displayCellSize.toFixed(2)} = ${(clickX / displayCellSize).toFixed(2)}`
       });
     }
     
