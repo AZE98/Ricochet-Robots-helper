@@ -1,0 +1,508 @@
+/**
+ * 游戏配置器
+ * 可视化配置棋盘和棋子位置
+ */
+
+import { Encoder } from './src/utils/Encoder.js';
+
+class GameConfigurator {
+  constructor() {
+    this.smallBoards = []; // 可用的小棋盘
+    this.boardConfig = {
+      topLeft: null,
+      topRight: null,
+      bottomLeft: null,
+      bottomRight: null
+    };
+    this.robotPositions = {
+      red: { x: 8, y: 15 },
+      yellow: { x: 15, y: 8 },
+      blue: { x: 7, y: 0 },
+      green: { x: 0, y: 7 }
+    };
+
+    this.init();
+  }
+
+  async init() {
+    console.log('[Configurator] 初始化...');
+    
+    await this.loadSmallBoards();
+    this.renderBoardLibrary();
+    this.renderRobotConfig();
+    this.bindEvents();
+    
+    console.log('[Configurator] 初始化完成');
+  }
+
+  async loadSmallBoards() {
+    console.log('[Configurator] 加载小棋盘数据...');
+    
+    const boardFiles = [
+      './data/board-0.json',
+      './data/board-1.json',
+      './data/board-2.json',
+      './data/board-3.json'
+    ];
+
+    try {
+      const promises = boardFiles.map(file => fetch(file).then(r => r.json()));
+      this.smallBoards = await Promise.all(promises);
+      console.log(`[Configurator] 成功加载 ${this.smallBoards.length} 个小棋盘`);
+    } catch (error) {
+      console.error('[Configurator] 加载小棋盘失败:', error);
+      this.showMessage('加载棋盘数据失败: ' + error.message, 'error');
+    }
+  }
+
+  renderBoardLibrary() {
+    const container = document.getElementById('boardLibrary');
+    
+    const html = this.smallBoards.map((board, index) => {
+      const colorNames = {
+        red: '红色',
+        yellow: '黄色',
+        blue: '蓝色',
+        green: '绿色'
+      };
+
+      return `
+        <div class="small-board-item" 
+             draggable="true" 
+             data-board-id="${board.id}"
+             data-board-index="${index}">
+          <div class="board-header">
+            <div class="board-color-badge ${board.color}"></div>
+            <strong>棋盘 ${board.id} - ${colorNames[board.color]}</strong>
+          </div>
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 8px;">
+            墙壁: ${board.faceA?.walls?.length || 0} / ${board.faceB?.walls?.length || 0}<br>
+            分光镜: ${board.faceA?.prisms?.length || 0} / ${board.faceB?.prisms?.length || 0}<br>
+            终点: ${board.faceA?.targets?.length || 0} / ${board.faceB?.targets?.length || 0}
+          </div>
+          <div class="face-selector">
+            <button class="face-btn active" data-face="0">正面 A</button>
+            <button class="face-btn" data-face="1">背面 B</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = html;
+    
+    // 绑定面选择
+    container.querySelectorAll('.face-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = btn.closest('.small-board-item');
+        item.querySelectorAll('.face-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // 绑定拖拽
+    container.querySelectorAll('.small-board-item').forEach(item => {
+      item.addEventListener('dragstart', (e) => this.handleDragStart(e));
+      item.addEventListener('dragend', (e) => this.handleDragEnd(e));
+    });
+  }
+
+  renderRobotConfig() {
+    const container = document.getElementById('robotConfig');
+    const colors = ['red', 'yellow', 'blue', 'green'];
+    const colorNames = {
+      red: '红色',
+      yellow: '黄色',
+      blue: '蓝色',
+      green: '绿色'
+    };
+
+    const html = colors.map(color => {
+      const pos = this.robotPositions[color];
+      return `
+        <div class="robot-item">
+          <div class="robot-header">
+            <div class="robot-icon ${color}">${color[0].toUpperCase()}</div>
+            <strong>${colorNames[color]}棋子</strong>
+          </div>
+          <div class="position-inputs">
+            <div class="input-group">
+              <label>X 坐标</label>
+              <input type="number" 
+                     min="0" 
+                     max="15" 
+                     value="${pos.x}"
+                     data-robot="${color}"
+                     data-coord="x">
+            </div>
+            <div class="input-group">
+              <label>Y 坐标</label>
+              <input type="number" 
+                     min="0" 
+                     max="15" 
+                     value="${pos.y}"
+                     data-robot="${color}"
+                     data-coord="y">
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = html;
+
+    // 绑定输入事件
+    container.querySelectorAll('input').forEach(input => {
+      input.addEventListener('change', (e) => {
+        const robot = e.target.dataset.robot;
+        const coord = e.target.dataset.coord;
+        const value = parseInt(e.target.value);
+        
+        if (value >= 0 && value <= 15) {
+          this.robotPositions[robot][coord] = value;
+          console.log(`[Configurator] ${robot}棋子位置更新:`, this.robotPositions[robot]);
+        } else {
+          e.target.value = this.robotPositions[robot][coord];
+        }
+      });
+    });
+  }
+
+  bindEvents() {
+    // 拖拽目标区域
+    const dropZones = document.querySelectorAll('.drop-zone');
+    dropZones.forEach(zone => {
+      zone.addEventListener('dragover', (e) => this.handleDragOver(e));
+      zone.addEventListener('dragleave', (e) => this.handleDragLeave(e));
+      zone.addEventListener('drop', (e) => this.handleDrop(e));
+    });
+
+    // 按钮事件
+    document.getElementById('generateBtn').addEventListener('click', () => this.generateGameCode());
+    document.getElementById('randomBtn').addEventListener('click', () => this.randomConfig());
+    document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+    document.getElementById('copyBtn').addEventListener('click', () => this.copyGameCode());
+    document.getElementById('playBtn').addEventListener('click', () => this.playGame());
+  }
+
+  handleDragStart(e) {
+    const item = e.target;
+    
+    // 检查是否已被使用
+    if (item.classList.contains('used')) {
+      e.preventDefault();
+      return;
+    }
+
+    const boardId = item.dataset.boardId;
+    const activeFace = item.querySelector('.face-btn.active');
+    const faceId = activeFace ? parseInt(activeFace.dataset.face) : 0;
+
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('boardId', boardId);
+    e.dataTransfer.setData('faceId', faceId);
+    
+    item.classList.add('dragging');
+    console.log(`[Configurator] 开始拖拽: 棋盘${boardId}, 面${faceId}`);
+  }
+
+  handleDragEnd(e) {
+    e.target.classList.remove('dragging');
+  }
+
+  handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.classList.add('drag-over');
+  }
+
+  handleDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+
+  handleDrop(e) {
+    e.preventDefault();
+    const zone = e.currentTarget;
+    zone.classList.remove('drag-over');
+
+    const boardId = parseInt(e.dataTransfer.getData('boardId'));
+    const faceId = parseInt(e.dataTransfer.getData('faceId'));
+    const position = zone.dataset.position;
+
+    console.log(`[Configurator] 放置棋盘${boardId}(面${faceId}) 到 ${position}`);
+
+    // 检查颜色冲突
+    const board = this.smallBoards.find(b => b.id === boardId);
+    if (!board) return;
+
+    const usedColors = Object.values(this.boardConfig)
+      .filter(cfg => cfg !== null && cfg.boardId !== boardId)
+      .map(cfg => this.smallBoards.find(b => b.id === cfg.boardId)?.color);
+
+    if (usedColors.includes(board.color)) {
+      this.showMessage('不能使用相同颜色的小棋盘！', 'error');
+      return;
+    }
+
+    // 移除旧配置
+    if (this.boardConfig[position]) {
+      this.updateBoardItemStatus(this.boardConfig[position].boardId, false);
+    }
+
+    // 设置新配置
+    this.boardConfig[position] = { boardId, faceId };
+    this.updateBoardItemStatus(boardId, true);
+    this.renderDropZone(zone, boardId, faceId);
+
+    console.log('[Configurator] 当前配置:', this.boardConfig);
+  }
+
+  renderDropZone(zone, boardId, faceId) {
+    const board = this.smallBoards.find(b => b.id === boardId);
+    if (!board) return;
+
+    const colorNames = {
+      red: '红色',
+      yellow: '黄色',
+      blue: '蓝色',
+      green: '绿色'
+    };
+
+    zone.classList.add('filled', board.color);
+    zone.innerHTML = `
+      <button class="remove-btn" title="移除">×</button>
+      <div class="drop-zone-content">
+        <div class="board-color-badge ${board.color}" style="width: 48px; height: 48px; margin: 0 auto 10px;"></div>
+        <div class="drop-zone-board-info">棋盘 ${boardId} - ${colorNames[board.color]}</div>
+        <div class="drop-zone-face-info">${faceId === 0 ? '正面 A' : '背面 B'}</div>
+      </div>
+    `;
+
+    // 绑定移除按钮
+    zone.querySelector('.remove-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.removeBoard(zone.dataset.position);
+    });
+  }
+
+  removeBoard(position) {
+    const config = this.boardConfig[position];
+    if (!config) return;
+
+    this.updateBoardItemStatus(config.boardId, false);
+    this.boardConfig[position] = null;
+
+    const zone = document.querySelector(`.drop-zone[data-position="${position}"]`);
+    zone.classList.remove('filled', 'red', 'yellow', 'blue', 'green');
+    
+    const positionNames = {
+      topLeft: '左上 (Top Left)',
+      topRight: '右上 (Top Right)',
+      bottomLeft: '左下 (Bottom Left)',
+      bottomRight: '右下 (Bottom Right)'
+    };
+
+    const rotations = {
+      topLeft: '180°',
+      topRight: '270°',
+      bottomLeft: '90°',
+      bottomRight: '0°'
+    };
+
+    zone.innerHTML = `
+      <div class="drop-zone-label">${positionNames[position]}</div>
+      <div class="drop-zone-icon">📍</div>
+      <small style="color: #999;">旋转${rotations[position]}</small>
+    `;
+
+    console.log(`[Configurator] 移除 ${position} 的棋盘`);
+  }
+
+  updateBoardItemStatus(boardId, isUsed) {
+    const item = document.querySelector(`.small-board-item[data-board-id="${boardId}"]`);
+    if (item) {
+      if (isUsed) {
+        item.classList.add('used');
+        item.setAttribute('draggable', 'false');
+      } else {
+        item.classList.remove('used');
+        item.setAttribute('draggable', 'true');
+      }
+    }
+  }
+
+  generateGameCode() {
+    console.log('[Configurator] 生成游戏编码...');
+
+    // 验证配置
+    const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+    const missingPositions = positions.filter(pos => !this.boardConfig[pos]);
+
+    if (missingPositions.length > 0) {
+      this.showMessage('请为所有4个位置配置小棋盘！', 'warning');
+      return;
+    }
+
+    // 检查颜色重复
+    const colors = positions.map(pos => {
+      const cfg = this.boardConfig[pos];
+      return this.smallBoards.find(b => b.id === cfg.boardId)?.color;
+    });
+
+    const uniqueColors = new Set(colors);
+    if (uniqueColors.size !== 4) {
+      this.showMessage('必须使用4个不同颜色的小棋盘！', 'error');
+      return;
+    }
+
+    // 验证棋子位置
+    for (const [color, pos] of Object.entries(this.robotPositions)) {
+      if (pos.x < 0 || pos.x > 15 || pos.y < 0 || pos.y > 15) {
+        this.showMessage(`${color}棋子位置超出范围！`, 'error');
+        return;
+      }
+      
+      // 检查是否在中央禁区
+      if ((pos.x === 7 || pos.x === 8) && (pos.y === 7 || pos.y === 8)) {
+        this.showMessage(`${color}棋子不能放置在中央2x2禁区！`, 'error');
+        return;
+      }
+    }
+
+    try {
+      // 构建配置数组
+      const configArray = positions.map(pos => this.boardConfig[pos]);
+      
+      // 生成编码
+      const gameCode = Encoder.encodeGame(configArray, this.robotPositions);
+      
+      console.log('[Configurator] 生成成功:', gameCode);
+      console.log('[Configurator] 配置:', configArray);
+      console.log('[Configurator] 棋子:', this.robotPositions);
+
+      // 显示结果
+      document.getElementById('gameCodeDisplay').textContent = gameCode;
+      document.getElementById('resultPanel').classList.add('show');
+      this.showMessage('游戏编码生成成功！', 'success');
+
+      // 保存到localStorage
+      localStorage.setItem('lastGameCode', gameCode);
+
+    } catch (error) {
+      console.error('[Configurator] 生成失败:', error);
+      this.showMessage('生成编码失败: ' + error.message, 'error');
+    }
+  }
+
+  randomConfig() {
+    console.log('[Configurator] 生成随机配置...');
+
+    // 重置
+    this.reset();
+
+    // 随机选择4个不同颜色的棋盘
+    const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+    const availableBoards = [...this.smallBoards];
+
+    positions.forEach(position => {
+      if (availableBoards.length === 0) return;
+
+      const randomIndex = Math.floor(Math.random() * availableBoards.length);
+      const board = availableBoards.splice(randomIndex, 1)[0];
+      const faceId = Math.random() < 0.5 ? 0 : 1;
+
+      this.boardConfig[position] = { boardId: board.id, faceId };
+      this.updateBoardItemStatus(board.id, true);
+
+      const zone = document.querySelector(`.drop-zone[data-position="${position}"]`);
+      this.renderDropZone(zone, board.id, faceId);
+    });
+
+    // 随机棋子位置（避开中央禁区）
+    const validPositions = [];
+    for (let x = 0; x <= 15; x++) {
+      for (let y = 0; y <= 15; y++) {
+        if (!((x === 7 || x === 8) && (y === 7 || y === 8))) {
+          validPositions.push({ x, y });
+        }
+      }
+    }
+
+    const colors = ['red', 'yellow', 'blue', 'green'];
+    const usedPositions = new Set();
+
+    colors.forEach(color => {
+      let pos;
+      do {
+        const randomIndex = Math.floor(Math.random() * validPositions.length);
+        pos = validPositions[randomIndex];
+      } while (usedPositions.has(`${pos.x},${pos.y}`));
+
+      usedPositions.add(`${pos.x},${pos.y}`);
+      this.robotPositions[color] = { ...pos };
+    });
+
+    // 更新UI
+    this.renderRobotConfig();
+
+    this.showMessage('已生成随机配置！', 'success');
+    console.log('[Configurator] 随机配置完成');
+  }
+
+  reset() {
+    console.log('[Configurator] 重置配置...');
+
+    // 清除所有配置
+    Object.keys(this.boardConfig).forEach(pos => {
+      if (this.boardConfig[pos]) {
+        this.removeBoard(pos);
+      }
+    });
+
+    // 重置棋子位置
+    this.robotPositions = {
+      red: { x: 8, y: 15 },
+      yellow: { x: 15, y: 8 },
+      blue: { x: 7, y: 0 },
+      green: { x: 0, y: 7 }
+    };
+
+    this.renderRobotConfig();
+
+    // 隐藏结果
+    document.getElementById('resultPanel').classList.remove('show');
+    this.showMessage('配置已重置', 'success');
+  }
+
+  copyGameCode() {
+    const code = document.getElementById('gameCodeDisplay').textContent;
+    
+    navigator.clipboard.writeText(code).then(() => {
+      this.showMessage('游戏编码已复制到剪贴板！', 'success');
+    }).catch(err => {
+      console.error('[Configurator] 复制失败:', err);
+      this.showMessage('复制失败，请手动复制', 'error');
+    });
+  }
+
+  playGame() {
+    const code = document.getElementById('gameCodeDisplay').textContent;
+    window.location.href = `./index.html?code=${code}`;
+  }
+
+  showMessage(message, type = 'info') {
+    const messageEl = document.getElementById('statusMessage');
+    messageEl.textContent = message;
+    messageEl.className = `status-message ${type} show`;
+
+    setTimeout(() => {
+      messageEl.classList.remove('show');
+    }, 3000);
+  }
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', () => {
+  window.configurator = new GameConfigurator();
+});
+

@@ -36,6 +36,9 @@ class RicochetRobotsApp {
     // 绑定事件
     this.bindEvents();
     
+    // 检查URL参数
+    this.checkUrlParams();
+    
     console.log('[App] 应用初始化完成');
   }
   
@@ -172,6 +175,21 @@ class RicochetRobotsApp {
           .classList.add('active');
       });
     });
+  }
+  
+  
+  checkUrlParams() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get('code');
+    
+    if (code) {
+      console.log('[App] 从URL加载游戏:', code);
+      this.elements.gameCode.value = code;
+      // 延迟加载，确保UI已完全初始化
+      setTimeout(() => {
+        this.loadGame();
+      }, 100);
+    }
   }
   
   loadGame() {
