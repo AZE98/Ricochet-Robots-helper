@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快速求解 - Ricochet Robots V2</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .header {
+      background: rgba(255,255,255,0.95);
+      border-radius: 12px;
+      padding: 12px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      color: #333;
+      margin: 0;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-item {
+      font-size: 13px;
+      color: #666;
+    }
+
+    .status-item strong {
+      color: #333;
+    }
+
+    .main-content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+      }
+    }
+
+    .board-section {
+      background: white;
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    #mainBoard {
+      border: 2px solid #42311B;
+      border-radius: 4px;
+      cursor: pointer;
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    .control-panel {
+      background: white;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 768px) {
+      .control-panel {
+        max-height: 40vh;
+      }
+    }
+
+    .panel-section {
+      display: none;
+    }
+
+    .panel-section.active {
+      display: block;
+    }
+
+    .panel-section h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .robot-list, .target-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .robot-item, .target-item {
+      padding: 10px;
+      border: 2px solid #dee2e6;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .robot-item:hover, .target-item:hover {
+      border-color: #667eea;
+      transform: translateY(-1px);
+    }
+
+    .robot-item.active, .target-item.selected {
+      border-color: #667eea;
+      background: #f0f4ff;
+    }
+
+    .robot-item.completed {
+      background: #d4edda;
+      border-color: #28a745;
+    }
+
+    .robot-color-badge, .target-shape {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .target-shape {
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #5568d3;
+    }
+
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #218838;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #5a6268;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .solution-display {
+      background: #f8f9fa;
+      border-radius: 6px;
+      padding: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .solution-simple {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .arrow-step {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .arrow-step.red { background: #DF2822; }
+    .arrow-step.yellow { background: #EFC71E; }
+    .arrow-step.blue { background: #3E577F; }
+    .arrow-step.green { background: #3B991E; }
+
+    .solution-detailed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-item {
+      background: white;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      border-left: 3px solid #667eea;
+    }
+
+    .animation-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .animation-controls .btn {
+      flex: 1;
+      min-width: 80px;
+      padding: 8px;
+      font-size: 13px;
+    }
+
+    .solution-tabs {
+      display: flex;
+      gap: 5px;
+      border-bottom: 2px solid #e9ecef;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+      color: #6c757d;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: #495057;
+    }
+
+    .tab-btn.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+      font-weight: 600;
+    }
+
+    .solution-tab-content {
+      display: none;
+    }
+
+    .solution-tab-content.active {
+      display: block;
+    }
+
+    /* 模态框 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e9ecef;
+    }
+
+    .modal-header h2 {
+      font-size: 18px;
+      color: #333;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #999;
+      cursor: pointer;
+      padding: 0;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+    }
+
+    .close-btn:hover {
+      background: #f8f9fa;
+      color: #333;
+    }
+
+    .color-selection {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .color-option {
+      padding: 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      font-weight: 600;
+      color: white;
+      transition: all 0.2s;
+    }
+
+    .color-option:hover:not(.disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .color-option.disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .color-option.red { background: #DF2822; }
+    .color-option.yellow { background: #EFC71E; }
+    .color-option.blue { background: #3E577F; }
+    .color-option.green { background: #3B991E; }
+
+    .board-selection {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .board-selection {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-option {
+      background: #f8f9fa;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .board-option:hover {
+      border-color: #667eea;
+    }
+
+    .board-option.selected {
+      border-color: #667eea;
+      background: #f0f4ff;
+    }
+
+    .board-option-header {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .board-preview {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .board-preview canvas {
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      max-width: 100%;
+    }
+
+    .board-info {
+      text-align: center;
+      font-size: 11px;
+      color: #6c757d;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #6c757d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 头部状态栏 -->
+    <div class="header">
+      <h1>🎯 快速求解</h1>
+      <div class="status-bar">
+        <div class="status-item">
+          <strong>阶段：</strong><span id="currentPhase">配置棋盘</span>
+        </div>
+        <div class="status-item" id="solutionInfo" style="display: none;">
+          <strong>方案：</strong><span id="solutionSteps">-</span>步
+        </div>
+      </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+      <!-- 左侧：棋盘 -->
+      <div class="board-section">
+        <canvas id="mainBoard"></canvas>
+      </div>
+
+      <!-- 右侧：控制面板 -->
+      <div class="control-panel">
+        <!-- 阶段1：配置棋盘（初始显示） -->
+        <div class="panel-section active" id="configPhase">
+          <h3>📋 配置棋盘</h3>
+          <p style="font-size: 13px; color: #666; margin-bottom: 10px;">
+            点击四个区域选择小棋盘
+          </p>
+        </div>
+
+        <!-- 阶段2：设置棋子 -->
+        <div class="panel-section" id="robotPhase">
+          <h3>🎯 设置棋子起始位置</h3>
+          <div class="robot-list" id="robotList"></div>
+        </div>
+
+        <!-- 阶段3：选择终点 -->
+        <div class="panel-section" id="targetPhase">
+          <h3>🎲 选择目标终点</h3>
+          <div class="target-list" id="targetList"></div>
+          <button class="btn btn-primary" id="solveBtn" disabled>
+            🔍 寻找路径
+          </button>
+        </div>
+
+        <!-- 阶段4：显示方案 -->
+        <div class="panel-section" id="solutionPhase">
+          <h3>✅ 解决方案</h3>
+          
+          <div class="animation-controls">
+            <button class="btn btn-primary" id="playBtn">▶️ 播放</button>
+            <button class="btn btn-secondary" id="pauseBtn" disabled>⏸️ 暂停</button>
+            <button class="btn btn-secondary" id="replayBtn" disabled>🔄 重播</button>
+          </div>
+
+          <div class="solution-tabs">
+            <button class="tab-btn active" data-tab="simple">简洁</button>
+            <button class="tab-btn" data-tab="detailed">完整</button>
+          </div>
+
+          <div class="solution-display">
+            <div class="solution-tab-content active" id="simpleSolution"></div>
+            <div class="solution-tab-content" id="detailedSolution"></div>
+          </div>
+
+          <button class="btn btn-success" id="resetBtn">
+            🔄 重置棋盘
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 颜色选择模态框 -->
+  <div class="modal" id="colorModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>选择小棋盘颜色</h2>
+        <button class="close-btn" id="closeColorModal">&times;</button>
+      </div>
+      <div class="color-selection" id="colorSelection"></div>
+    </div>
+  </div>
+
+  <!-- 棋盘选择模态框 -->
+  <div class="modal" id="boardModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="boardModalTitle">选择棋盘</h2>
+        <button class="close-btn" id="closeBoardModal">&times;</button>
+      </div>
+      <div class="board-selection" id="boardSelection"></div>
+      <button class="btn btn-primary" id="confirmBoardBtn" style="margin-top: 15px;" disabled>
+        确认选择
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="./quick-solve.js"></script>
+</body>
+</html>
+
