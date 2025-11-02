@@ -191,61 +191,57 @@ class QuickSolveApp {
   
   handleCanvasClick(e) {
     const canvas = e.target;
-    const rect = canvas.getBoundingClientRect();
     
-    // 获取canvas的计算样式，检查边框
+    // 终极方案：使用offsetX/offsetY
+    // 这是浏览器原生提供的相对于元素内容区域（不含边框）的坐标
+    // 完全避免手动计算边框、缩放等问题
+    let offsetX = e.offsetX;
+    let offsetY = e.offsetY;
+    
+    // 获取canvas的实际显示尺寸（不含边框）
+    const rect = canvas.getBoundingClientRect();
     const style = window.getComputedStyle(canvas);
     const borderLeft = parseFloat(style.borderLeftWidth) || 0;
     const borderTop = parseFloat(style.borderTopWidth) || 0;
-    
-    // 获取点击位置相对于canvas边框外侧的坐标
-    const clickX = e.clientX - rect.left;
-    const clickY = e.clientY - rect.top;
-    
-    // 减去边框，得到相对于canvas内容区域的坐标
-    const contentX = clickX - borderLeft;
-    const contentY = clickY - borderTop;
-    
-    // 计算内容区域的实际宽高（减去边框）
     const borderRight = parseFloat(style.borderRightWidth) || 0;
     const borderBottom = parseFloat(style.borderBottomWidth) || 0;
     const contentWidth = rect.width - borderLeft - borderRight;
     const contentHeight = rect.height - borderTop - borderBottom;
     
-    // 使用内容区域计算格子坐标
-    const displayCellSize = contentWidth / 16;
-    const x = Math.floor(contentX / displayCellSize);
-    const y = Math.floor(contentY / displayCellSize);
+    // 计算格子坐标
+    const cellWidth = contentWidth / 16;
+    const cellHeight = contentHeight / 16;
+    const x = Math.floor(offsetX / cellWidth);
+    const y = Math.floor(offsetY / cellHeight);
     
-    // 调试日志和可视化
+    // 调试日志
     if (this.phase === 'robot') {
-      console.log('[Click Debug - With Border]', {
-        'rect.left': rect.left.toFixed(2),
-        'rect.top': rect.top.toFixed(2),
-        'rect.width': rect.width.toFixed(2),
-        'rect.height': rect.height.toFixed(2),
+      console.log('[Click Debug - offsetX/Y Method]', {
+        'e.offsetX': offsetX.toFixed(2),
+        'e.offsetY': offsetY.toFixed(2),
         'e.clientX': e.clientX.toFixed(2),
         'e.clientY': e.clientY.toFixed(2),
-        'clickX (含边框)': clickX.toFixed(2),
-        'clickY (含边框)': clickY.toFixed(2),
-        'borderLeft': borderLeft,
-        'borderTop': borderTop,
-        'contentX (去边框)': contentX.toFixed(2),
-        'contentY (去边框)': contentY.toFixed(2),
+        'rect.width': rect.width.toFixed(2),
+        'rect.height': rect.height.toFixed(2),
+        'borders': `L:${borderLeft} T:${borderTop} R:${borderRight} B:${borderBottom}`,
         'contentWidth': contentWidth.toFixed(2),
         'contentHeight': contentHeight.toFixed(2),
-        'displayCellSize': displayCellSize.toFixed(2),
+        'cellWidth': cellWidth.toFixed(2),
+        'cellHeight': cellHeight.toFixed(2),
         'gridX': x,
         'gridY': y,
-        '计算': `${contentX.toFixed(2)} / ${displayCellSize.toFixed(2)} = ${(contentX / displayCellSize).toFixed(4)}`
+        '计算': `floor(${offsetX.toFixed(2)} / ${cellWidth.toFixed(2)}) = floor(${(offsetX / cellWidth).toFixed(4)}) = ${x}`
       });
       
-      // 可视化：在canvas上绘制点击位置和计算出的格子
-      this.visualizeClick(contentX, contentY, x, y, displayCellSize);
+      // 可视化
+      this.visualizeClick(offsetX, offsetY, x, y, cellWidth);
     }
     
     // 边界检查
-    if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+    if (x < 0 || x >= 16 || y < 0 || y >= 16) {
+      console.warn('点击超出边界:', x, y);
+      return;
+    }
     
     if (this.phase === 'config') {
       this.handleConfigClick(x, y);
