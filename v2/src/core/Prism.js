@@ -47,26 +47,29 @@ export class Prism {
   
   /**
    * 计算折射方向（不考虑颜色）
+   * 注意：inDirection 是棋子的移动方向（即进入分光镜的方向）
    * @param {string} inDirection - 进入方向
    * @returns {string} 折射后的方向
    */
   calculateRefraction(inDirection) {
     if (this.direction === '\\') {
       // 对角线 \ (左上到右下)
+      // 棋子移动方向 → 折射后方向
       const refractionMap = {
-        'left': 'down',   // 从左进入 → 向下折射
-        'up': 'right',    // 从上进入 → 向右折射
-        'right': 'up',    // 从右进入 → 向上折射
-        'down': 'left'    // 从下进入 → 向左折射
+        'right': 'down',  // 向右移动进入 → 向下折射
+        'down': 'right',  // 向下移动进入 → 向右折射
+        'left': 'up',     // 向左移动进入 → 向上折射
+        'up': 'left'      // 向上移动进入 → 向左折射
       };
       return refractionMap[inDirection];
     } else {
       // 对角线 / (左下到右上)
+      // 棋子移动方向 → 折射后方向
       const refractionMap = {
-        'left': 'up',     // 从左进入 → 向上折射
-        'up': 'left',     // 从上进入 → 向左折射
-        'right': 'down',  // 从右进入 → 向下折射
-        'down': 'right'   // 从下进入 → 向右折射
+        'right': 'up',    // 向右移动进入 → 向上折射
+        'up': 'right',    // 向上移动进入 → 向右折射
+        'left': 'down',   // 向左移动进入 → 向下折射
+        'down': 'left'    // 向下移动进入 → 向左折射
       };
       return refractionMap[inDirection];
     }
