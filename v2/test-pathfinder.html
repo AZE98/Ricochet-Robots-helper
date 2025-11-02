@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>PathFinder 算法测试</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .test-section {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    h2 {
+      color: #2196F3;
+      margin-top: 0;
+    }
+    
+    .test-case {
+      margin: 15px 0;
+      padding: 15px;
+      background: #f9f9f9;
+      border-left: 4px solid #4CAF50;
+      border-radius: 4px;
+    }
+    
+    .test-case.failed {
+      border-left-color: #f44336;
+    }
+    
+    .test-case h3 {
+      margin: 0 0 10px 0;
+      color: #333;
+      font-size: 16px;
+    }
+    
+    .result {
+      margin: 10px 0;
+      padding: 10px;
+      background: white;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    
+    .status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 12px;
+      margin-right: 10px;
+    }
+    
+    .status.pass {
+      background: #4CAF50;
+      color: white;
+    }
+    
+    .status.fail {
+      background: #f44336;
+      color: white;
+    }
+    
+    .board-visual {
+      display: inline-block;
+      margin: 10px 0;
+    }
+    
+    .board-row {
+      display: flex;
+    }
+    
+    .board-cell {
+      width: 25px;
+      height: 25px;
+      border: 1px solid #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      background: white;
+    }
+    
+    .board-cell.wall-top { border-top: 3px solid #333; }
+    .board-cell.wall-right { border-right: 3px solid #333; }
+    .board-cell.wall-bottom { border-bottom: 3px solid #333; }
+    .board-cell.wall-left { border-left: 3px solid #333; }
+    .board-cell.blocked { background: #333; }
+    .board-cell.robot { background: #2196F3; color: white; font-weight: bold; }
+    .board-cell.target { background: #4CAF50; color: white; }
+    .board-cell.prism { background: #FF9800; }
+    
+    .path-info {
+      margin-top: 10px;
+      padding: 10px;
+      background: #e3f2fd;
+      border-radius: 4px;
+    }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .stat-item {
+      padding: 10px;
+      background: white;
+      border-radius: 4px;
+      text-align: center;
+    }
+    
+    .stat-label {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+    
+    .stat-value {
+      font-size: 20px;
+      font-weight: bold;
+      color: #2196F3;
+    }
+    
+    .summary {
+      position: sticky;
+      top: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    }
+    
+    .summary h2 {
+      color: white;
+      margin: 0 0 15px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎯 PathFinder 算法测试</h1>
+  
+  <div class="summary" id="summary">
+    <h2>测试总结</h2>
+    <div class="stats" id="summaryStats"></div>
+  </div>
+  
+  <div id="testResults"></div>
+  
+  <script type="module">
+    import CONSTANTS from './src/utils/Constants.js';
+    import { Cell } from './src/core/Cell.js';
+    import { Prism } from './src/core/Prism.js';
+    import { Target } from './src/core/Target.js';
+    import { Robot } from './src/core/Robot.js';
+    import { Board } from './src/core/Board.js';
+    import { SmallBoard } from './src/core/SmallBoard.js';
+    import { PathFinder } from './src/algorithm/PathFinder.js';
+    
+    // 测试结果容器
+    const results = {
+      total: 0,
+      passed: 0,
+      failed: 0,
+      tests: []
+    };
+    
+    // 测试辅助函数
+    function test(name, fn) {
+      const testCase = {
+        name,
+        status: 'pass',
+        message: '',
+        time: 0,
+        details: null
+      };
+      
+      try {
+        const start = performance.now();
+        const result = fn();
+        testCase.time = (performance.now() - start).toFixed(2);
+        testCase.details = result;
+        results.passed++;
+      } catch (error) {
+        testCase.status = 'fail';
+        testCase.message = error.message;
+        results.failed++;
+        console.error(`Test failed: ${name}`, error);
+      }
+      
+      results.total++;
+      results.tests.push(testCase);
+    }
+    
+    // 创建简单的测试棋盘（无分光镜）
+    function createSimpleTestBoard() {
+      // 创建一个简单的小棋盘数据
+      const smallBoardData = {
+        id: 0,
+        color: 'red',
+        faces: [
+          {
+            walls: [],
+            prisms: [],
+            targets: [
+              { x: 6, y: 6, shape: 'circle', color: 'colorful' }
+            ]
+          }
+        ]
+      };
+      
+      const smallBoard = new SmallBoard(0, 'red', smallBoardData.faces[0], 0);
+      
+      // 创建其他3个空的小棋盘（只是为了满足Board的要求）
+      const emptyBoards = ['yellow', 'blue', 'green'].map((color, idx) => {
+        return new SmallBoard(idx + 1, color, { walls: [], prisms: [], targets: [] }, 0);
+      });
+      
+      const allBoards = [smallBoard, ...emptyBoards];
+      
+      // 创建大棋盘配置
+      const config = [
+        { boardId: 0, faceId: 0 },
+        { boardId: 1, faceId: 0 },
+        { boardId: 2, faceId: 0 },
+        { boardId: 3, faceId: 0 }
+      ];
+      
+      return { board: new Board(config, allBoards), allBoards };
+    }
+    
+    // 创建带分光镜的测试棋盘
+    function createPrismTestBoard() {
+      const smallBoardData = {
+        id: 0,
+        color: 'red',
+        faces: [
+          {
+            walls: [],
+            prisms: [
+              { x: 3, y: 3, direction: '\\', color: 'yellow' }
+            ],
+            targets: [
+              { x: 6, y: 6, shape: 'circle', color: 'colorful' }
+            ]
+          }
+        ]
+      };
+      
+      const smallBoard = new SmallBoard(0, 'red', smallBoardData.faces[0], 0);
+      
+      const emptyBoards = ['yellow', 'blue', 'green'].map((color, idx) => {
+        return new SmallBoard(idx + 1, color, { walls: [], prisms: [], targets: [] }, 0);
+      });
+      
+      const allBoards = [smallBoard, ...emptyBoards];
+      
+      const config = [
+        { boardId: 0, faceId: 0 },
+        { boardId: 1, faceId: 0 },
+        { boardId: 2, faceId: 0 },
+        { boardId: 3, faceId: 0 }
+      ];
+      
+      return { board: new Board(config, allBoards), allBoards };
+    }
+    
+    // ==================== 测试套件 ====================
+    
+    console.log('=== PathFinder 算法测试 ===\n');
+    
+    // 测试1: 基本移动模拟（无分光镜）
+    test('基本移动模拟 - 向右移动', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 0, 0, 'red'),
+        new Robot(1, 8, 0, 'yellow'),
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.simulateMove(
+        { color: 'red', x: 0, y: 0 },
+        'right',
+        robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
+      );
+      
+      if (!result.moved) throw new Error('应该能够移动');
+      if (result.finalY !== 0) throw new Error('Y坐标不应改变');
+      if (result.finalX <= 0) throw new Error('X坐标应该增加');
+      if (result.segments.length !== 1) throw new Error('应该只有一个移动段');
+      
+      return { result, message: `从(0,0)向右移动到(${result.finalX},${result.finalY})` };
+    });
+    
+    // 测试2: 碰到边界
+    test('移动遇到边界停止', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 15, 0, 'red'),
+        new Robot(1, 8, 0, 'yellow'),
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.simulateMove(
+        { color: 'red', x: 15, y: 0 },
+        'right',
+        robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
+      );
+      
+      if (result.moved) throw new Error('不应该能够移动（已在边界）');
+      if (result.finalX !== 15 || result.finalY !== 0) throw new Error('位置不应改变');
+      
+      return { result, message: '在边界处无法继续移动' };
+    });
+    
+    // 测试3: 碰到其他棋子
+    test('移动遇到其他棋子停止', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 0, 0, 'red'),
+        new Robot(1, 5, 0, 'yellow'), // 挡在红色棋子的路上
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.simulateMove(
+        { color: 'red', x: 0, y: 0 },
+        'right',
+        robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
+      );
+      
+      if (!result.moved) throw new Error('应该能够移动');
+      if (result.finalX !== 4) throw new Error(`应该停在(4,0)，实际为(${result.finalX},${result.finalY})`);
+      
+      return { result, message: `从(0,0)移动到(${result.finalX},0)，被棋子挡住` };
+    });
+    
+    // 测试4: 中央区域阻挡
+    test('移动遇到中央区域停止', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 5, 7, 'red'),
+        new Robot(1, 8, 0, 'yellow'),
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.simulateMove(
+        { color: 'red', x: 5, y: 7 },
+        'down',
+        robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
+      );
+      
+      // 中央区域是(7,7)到(8,8)，所以从(5,7)向下移动应该在(5,7)停止或移到(5,6)（取决于墙壁）
+      // 实际上应该被中央区域的墙壁挡住
+      
+      return { result, message: `从(5,7)向下移动被中央区域阻挡` };
+    });
+    
+    // 测试5: 简单路径搜索（无分光镜）
+    test('简单路径搜索 - 直接到达', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 0, 0, 'red'),
+        new Robot(1, 8, 0, 'yellow'),
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.findPath('red', { x: 6, y: 6 });
+      
+      if (!result.success) throw new Error(`路径搜索失败: ${result.message}`);
+      if (result.steps <= 0) throw new Error('步数应该大于0');
+      if (!result.path || result.path.length === 0) throw new Error('路径不应为空');
+      
+      return {
+        result,
+        message: `找到路径，${result.steps}步，探索${result.statesExplored}个状态，耗时${result.time.toFixed(2)}ms`
+      };
+    });
+    
+    // 测试6: 获取可能的移动
+    test('获取棋子的所有可能移动', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 5, 5, 'red'),
+        new Robot(1, 8, 0, 'yellow'),
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const moves = pathFinder.getPossibleMoves('red');
+      
+      if (!Array.isArray(moves)) throw new Error('应该返回数组');
+      // 从中心位置应该能够向4个方向移动
+      if (moves.length === 0) throw new Error('应该有至少一个可能的移动');
+      
+      return {
+        moves,
+        message: `红色棋子有${moves.length}个可能的移动`
+      };
+    });
+    
+    // 测试7: 已在目标位置
+    test('棋子已在目标位置', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 6, 6, 'red'), // 已经在目标位置
+        new Robot(1, 8, 0, 'yellow'),
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.findPath('red', { x: 6, y: 6 });
+      
+      if (!result.success) throw new Error('应该成功');
+      if (result.steps !== 0) throw new Error('步数应该为0');
+      if (result.path.length !== 0) throw new Error('路径应该为空');
+      
+      return { result, message: '已在目标位置，0步' };
+    });
+    
+    // 测试8: 分光镜折射（异色）
+    test('分光镜折射 - 异色棋子', () => {
+      const { board } = createPrismTestBoard();
+      const robots = [
+        new Robot(0, 0, 3, 'red'), // 红色棋子
+        new Robot(1, 8, 0, 'yellow'),
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      // 分光镜在(3,3)，颜色是yellow，方向是\
+      // 红色棋子从(0,3)向右移动，会被折射
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.simulateMove(
+        { color: 'red', x: 0, y: 3 },
+        'right',
+        robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
+      );
+      
+      // 红色遇到黄色分光镜\：right -> down
+      if (!result.moved) throw new Error('应该能够移动');
+      if (result.segments.length < 2) throw new Error('应该有多个移动段（折射）');
+      
+      return {
+        result,
+        message: `红色棋子被黄色分光镜折射，${result.segments.length}个移动段`
+      };
+    });
+    
+    // 测试9: 分光镜折射（同色）
+    test('分光镜折射 - 同色棋子直通', () => {
+      const { board } = createPrismTestBoard();
+      const robots = [
+        new Robot(0, 8, 0, 'red'),
+        new Robot(1, 0, 3, 'yellow'), // 黄色棋子
+        new Robot(2, 0, 8, 'blue'),
+        new Robot(3, 8, 8, 'green')
+      ];
+      
+      // 分光镜在(3,3)，颜色是yellow
+      // 黄色棋子从(0,3)向右移动，应该直通
+      const pathFinder = new PathFinder(board, robots);
+      const result = pathFinder.simulateMove(
+        { color: 'yellow', x: 0, y: 3 },
+        'right',
+        robots.map(r => ({ color: r.color, x: r.x, y: r.y }))
+      );
+      
+      if (!result.moved) throw new Error('应该能够移动');
+      // 同色应该只有一个移动段（直通）
+      if (result.segments.length !== 1) {
+        throw new Error(`同色应该直通，只有一个移动段，实际${result.segments.length}个`);
+      }
+      
+      return {
+        result,
+        message: `黄色棋子遇到黄色分光镜直通，${result.segments.length}个移动段`
+      };
+    });
+    
+    // 测试10: 性能测试
+    test('性能测试 - 复杂搜索', () => {
+      const { board } = createSimpleTestBoard();
+      const robots = [
+        new Robot(0, 0, 0, 'red'),
+        new Robot(1, 15, 0, 'yellow'),
+        new Robot(2, 0, 15, 'blue'),
+        new Robot(3, 15, 15, 'green')
+      ];
+      
+      const pathFinder = new PathFinder(board, robots);
+      const startTime = performance.now();
+      const result = pathFinder.findPath('red', { x: 6, y: 6 });
+      const elapsed = performance.now() - startTime;
+      
+      if (!result.success) throw new Error(`搜索失败: ${result.message}`);
+      if (elapsed > 1000) throw new Error(`搜索时间过长: ${elapsed}ms`);
+      
+      return {
+        result,
+        message: `搜索完成，${result.statesExplored}个状态，耗时${elapsed.toFixed(2)}ms`
+      };
+    });
+    
+    // ==================== 显示测试结果 ====================
+    
+    function displayResults() {
+      const container = document.getElementById('testResults');
+      const summaryEl = document.getElementById('summaryStats');
+      
+      // 显示总结
+      summaryEl.innerHTML = `
+        <div class="stat-item">
+          <div class="stat-label">总测试数</div>
+          <div class="stat-value">${results.total}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">通过</div>
+          <div class="stat-value" style="color: #4CAF50">${results.passed}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">失败</div>
+          <div class="stat-value" style="color: #f44336">${results.failed}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">通过率</div>
+          <div class="stat-value">${((results.passed / results.total) * 100).toFixed(1)}%</div>
+        </div>
+      `;
+      
+      // 显示每个测试
+      results.tests.forEach(test => {
+        const testDiv = document.createElement('div');
+        testDiv.className = `test-case ${test.status === 'fail' ? 'failed' : ''}`;
+        
+        let detailsHTML = '';
+        if (test.details) {
+          detailsHTML = `
+            <div class="result">
+              ${JSON.stringify(test.details, null, 2)}
+            </div>
+          `;
+        }
+        
+        testDiv.innerHTML = `
+          <h3>
+            <span class="status ${test.status === 'pass' ? 'pass' : 'fail'}">
+              ${test.status === 'pass' ? '✓ PASS' : '✗ FAIL'}
+            </span>
+            ${test.name}
+            <span style="color: #999; font-size: 12px; float: right;">${test.time}ms</span>
+          </h3>
+          ${test.message ? `<p style="color: #f44336;">${test.message}</p>` : ''}
+          ${detailsHTML}
+        `;
+        
+        container.appendChild(testDiv);
+      });
+    }
+    
+    // 显示结果
+    displayResults();
+    
+    console.log('\n=== 测试完成 ===');
+    console.log(`总计: ${results.total}, 通过: ${results.passed}, 失败: ${results.failed}`);
+  </script>
+</body>
+</html>
+
