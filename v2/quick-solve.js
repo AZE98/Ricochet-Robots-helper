@@ -193,27 +193,50 @@ class QuickSolveApp {
     const canvas = e.target;
     const rect = canvas.getBoundingClientRect();
     
-    // 获取点击位置相对于canvas显示区域的坐标
+    // 获取canvas的计算样式，检查边框
+    const style = window.getComputedStyle(canvas);
+    const borderLeft = parseFloat(style.borderLeftWidth) || 0;
+    const borderTop = parseFloat(style.borderTopWidth) || 0;
+    
+    // 获取点击位置相对于canvas边框外侧的坐标
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
     
-    // 关键修复：直接使用显示区域的尺寸计算格子坐标
-    // 不进行坐标转换，避免缩放比例导致的误差
-    const displayCellSize = rect.width / 16;
-    const x = Math.floor(clickX / displayCellSize);
-    const y = Math.floor(clickY / displayCellSize);
+    // 减去边框，得到相对于canvas内容区域的坐标
+    const contentX = clickX - borderLeft;
+    const contentY = clickY - borderTop;
+    
+    // 计算内容区域的实际宽高（减去边框）
+    const borderRight = parseFloat(style.borderRightWidth) || 0;
+    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+    const contentWidth = rect.width - borderLeft - borderRight;
+    const contentHeight = rect.height - borderTop - borderBottom;
+    
+    // 使用内容区域计算格子坐标
+    const displayCellSize = contentWidth / 16;
+    const x = Math.floor(contentX / displayCellSize);
+    const y = Math.floor(contentY / displayCellSize);
     
     // 调试日志
     if (this.phase === 'robot') {
-      console.log('[Click Debug - New Method]', {
-        clickX: clickX.toFixed(2),
-        clickY: clickY.toFixed(2),
-        rectWidth: rect.width.toFixed(2),
-        rectHeight: rect.height.toFixed(2),
-        displayCellSize: displayCellSize.toFixed(2),
-        gridX: x,
-        gridY: y,
-        calculation: `${clickX.toFixed(2)} / ${displayCellSize.toFixed(2)} = ${(clickX / displayCellSize).toFixed(2)}`
+      console.log('[Click Debug - With Border]', {
+        'rect.left': rect.left.toFixed(2),
+        'rect.top': rect.top.toFixed(2),
+        'rect.width': rect.width.toFixed(2),
+        'rect.height': rect.height.toFixed(2),
+        'e.clientX': e.clientX.toFixed(2),
+        'e.clientY': e.clientY.toFixed(2),
+        'clickX (含边框)': clickX.toFixed(2),
+        'clickY (含边框)': clickY.toFixed(2),
+        'borderLeft': borderLeft,
+        'borderTop': borderTop,
+        'contentX (去边框)': contentX.toFixed(2),
+        'contentY (去边框)': contentY.toFixed(2),
+        'contentWidth': contentWidth.toFixed(2),
+        'contentHeight': contentHeight.toFixed(2),
+        'displayCellSize': displayCellSize.toFixed(2),
+        'gridX': x,
+        'gridY': y
       });
     }
     
