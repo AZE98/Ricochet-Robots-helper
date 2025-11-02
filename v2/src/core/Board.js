@@ -50,20 +50,29 @@ export class Board {
    * 初始化大棋盘
    */
   init() {
+    console.log('[Board] 开始初始化16×16大棋盘');
+    console.log('[Board] 配置:', this.config);
+    console.log('[Board] 可用小棋盘数量:', this.smallBoards.length);
+    
     // 1. 创建16×16空棋盘
     this.createEmptyCells();
+    console.log('[Board] 空格子创建完成');
     
     // 2. 验证配置（4种不同颜色）
     this.validateConfig();
+    console.log('[Board] 配置验证通过');
     
     // 3. 加载并放置4个小棋盘
     this.placeSmallBoards();
+    console.log('[Board] 小棋盘放置完成');
     
     // 4. 设置中央2×2不可达区域
     this.setCentralBlockedArea();
+    console.log('[Board] 中央区域设置完成');
     
     // 5. 收集所有终点
     this.collectTargets();
+    console.log('[Board] 终点收集完成，共', this.targets?.length || 0, '个终点');
   }
   
   /**
@@ -122,18 +131,44 @@ export class Board {
       bottomRight: { x: 8, y: 8 }
     };
     
+    console.log('[Board] 开始放置4个小棋盘');
+    
     positions.forEach((position, index) => {
       const boardConfig = this.config[index];
+      console.log(`[Board] 位置 ${index} (${position}):`, {
+        boardId: boardConfig.boardId,
+        faceId: boardConfig.faceId,
+        rotation: boardConfig.rotation
+      });
+      
       const smallBoard = this.smallBoards[boardConfig.boardId];
+      
+      if (!smallBoard) {
+        console.error(`[Board] 找不到小棋盘 ID=${boardConfig.boardId}`);
+        throw new Error(`Small board ${boardConfig.boardId} not found`);
+      }
+      
+      console.log(`[Board] 找到小棋盘:`, {
+        id: smallBoard.id,
+        color: smallBoard.color,
+        faces: smallBoard.faces.length
+      });
+      
       const offset = offsets[position];
       
       // 计算旋转角度
       const angle = smallBoard.calculateRotationForPosition(position);
+      console.log(`[Board] 旋转角度: ${angle}°`);
       
       // 获取旋转后的小棋盘格子
       const rotatedCells = smallBoard.rotateCells(boardConfig.faceId, angle);
+      console.log(`[Board] 旋转后的格子数组大小: ${rotatedCells.length}×${rotatedCells[0]?.length}`);
       
       // 复制到大棋盘
+      let wallCount = 0;
+      let prismCount = 0;
+      let targetCount = 0;
+      
       for (let y = 0; y < CONSTANTS.SMALL_BOARD_SIZE; y++) {
         for (let x = 0; x < CONSTANTS.SMALL_BOARD_SIZE; x++) {
           const sourceCell = rotatedCells[y][x];
@@ -145,6 +180,7 @@ export class Board {
               // 只有在不是外边界的情况下才设置墙壁
               if (!this.isOuterBoundary(offset.x + x, offset.y + y, side)) {
                 targetCell.setWall(side, true);
+                wallCount++;
               }
             }
           });
@@ -155,6 +191,7 @@ export class Board {
             prism.x = offset.x + x;
             prism.y = offset.y + y;
             targetCell.setPrism(prism);
+            prismCount++;
           }
           
           if (sourceCell.target) {
@@ -162,9 +199,16 @@ export class Board {
             target.x = offset.x + x;
             target.y = offset.y + y;
             targetCell.setTarget(target);
+            targetCount++;
           }
         }
       }
+      
+      console.log(`[Board] 位置 ${position} 完成:`, {
+        walls: wallCount,
+        prisms: prismCount,
+        targets: targetCount
+      });
     });
   }
   

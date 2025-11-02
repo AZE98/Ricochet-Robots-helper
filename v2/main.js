@@ -42,32 +42,54 @@ class RicochetRobotsApp {
     console.log('[App] 加载内置小棋盘...');
     
     try {
-      // 目前只加载board-0.json作为示例
-      // 实际应用中应该加载所有8个棋盘
-      const response = await fetch('./data/board-0.json');
-      const data = await response.json();
+      // 加载所有4个棋盘数据文件
+      const boardFiles = [
+        './data/board-0.json',
+        './data/board-1.json',
+        './data/board-2.json',
+        './data/board-3.json'
+      ];
       
-      const smallBoard = new SmallBoard(data);
-      this.smallBoards.push(smallBoard);
+      console.log('[App] 准备加载', boardFiles.length, '个棋盘文件');
       
-      // 创建3个简单的空棋盘用于测试
-      ['yellow', 'blue', 'green'].forEach((color, idx) => {
-        const emptyBoard = new SmallBoard({
-          id: idx + 1,
-          color: color,
-          originalGap: { x: 0, y: 0 },
-          faces: [
-            { id: 0, walls: [], prisms: [], targets: [] },
-            { id: 1, walls: [], prisms: [], targets: [] }
-          ]
-        });
-        this.smallBoards.push(emptyBoard);
-      });
+      for (let i = 0; i < boardFiles.length; i++) {
+        try {
+          console.log(`[App] 加载 ${boardFiles[i]}...`);
+          const response = await fetch(boardFiles[i]);
+          
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
+          
+          const data = await response.json();
+          console.log(`[App] 文件 ${i} 数据:`, {
+            id: data.id,
+            color: data.color,
+            faces: data.faces?.length,
+            faceAWalls: data.faces?.[0]?.walls?.length,
+            faceAPrisms: data.faces?.[0]?.prisms?.length,
+            faceATargets: data.faces?.[0]?.targets?.length
+          });
+          
+          const smallBoard = new SmallBoard(data);
+          this.smallBoards.push(smallBoard);
+          console.log(`[App] 小棋盘 ${i} (ID=${data.id}, color=${data.color}) 创建成功`);
+        } catch (error) {
+          console.error(`[App] 加载 ${boardFiles[i]} 失败:`, error);
+          throw error;
+        }
+      }
       
-      console.log('[App] 加载了', this.smallBoards.length, '个小棋盘');
+      console.log('[App] 成功加载', this.smallBoards.length, '个小棋盘');
+      console.log('[App] 小棋盘列表:', this.smallBoards.map(sb => ({
+        id: sb.id,
+        color: sb.color,
+        faces: sb.faces.length
+      })));
+      
     } catch (error) {
       console.error('[App] 加载小棋盘失败:', error);
-      this.showMessage('加载棋盘数据失败', 'error');
+      this.showMessage('加载棋盘数据失败: ' + error.message, 'error');
     }
   }
   
