@@ -204,6 +204,9 @@
     .btn-primary {
       background: #667eea;
       color: white;
+    }
+
+    .btn-primary-bottom {
       margin-top: 8px;
     }
 
@@ -325,6 +328,14 @@
 
     .solution-tab-content {
       display: none;
+    }
+
+    .solution-tab-content-grid.active {
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
     }
 
     .solution-tab-content.active {
@@ -533,7 +544,7 @@
         <div class="panel-section" id="targetPhase">
           <h3>🎲 选择目标终点</h3>
           <div class="target-list" id="targetList"></div>
-          <button class="btn btn-primary" id="solveBtn" disabled>
+          <button class="btn btn-primary btn-primary-bottom" id="solveBtn" disabled>
             🔍 寻找路径
           </button>
         </div>
@@ -554,7 +565,7 @@
           </div>
 
           <div class="solution-display">
-            <div class="solution-tab-content active" id="simpleSolution"></div>
+            <div class="solution-tab-content solution-tab-content-grid active" id="simpleSolution"></div>
             <div class="solution-tab-content" id="detailedSolution"></div>
           </div>
 

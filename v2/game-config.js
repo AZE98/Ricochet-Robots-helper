@@ -24,33 +24,30 @@ class GameConfigurator {
     this.init();
   }
 
-  async init() {
-    console.log('[Configurator] 初始化...');
-    
+  async init() {    
     await this.loadSmallBoards();
     this.renderBoardLibrary();
     this.renderRobotConfig();
     this.bindEvents();
-    
-    console.log('[Configurator] 初始化完成');
   }
 
   async loadSmallBoards() {
-    console.log('[Configurator] 加载小棋盘数据...');
     
     const boardFiles = [
       './data/board-0.json',
       './data/board-1.json',
       './data/board-2.json',
-      './data/board-3.json'
+      './data/board-3.json',
+      './data/board-4.json',
+      './data/board-5.json',
+      './data/board-6.json',
+      './data/board-7.json'
     ];
 
     try {
       const promises = boardFiles.map(file => fetch(file).then(r => r.json()));
       this.smallBoards = await Promise.all(promises);
-      console.log(`[Configurator] 成功加载 ${this.smallBoards.length} 个小棋盘`);
     } catch (error) {
-      console.error('[Configurator] 加载小棋盘失败:', error);
       this.showMessage('加载棋盘数据失败: ' + error.message, 'error');
     }
   }
@@ -202,7 +199,6 @@ class GameConfigurator {
           
           if (value >= 0 && value <= 15) {
             this.robotPositions[robot][coord] = value;
-            console.log(`[Configurator] ${robot}棋子位置更新:`, this.robotPositions[robot]);
           } else {
             e.target.value = this.robotPositions[robot][coord];
           }
@@ -211,9 +207,7 @@ class GameConfigurator {
     }
   }
   
-  selectRobotPosition(color) {
-    console.log('[Configurator] 选择棋子位置:', color);
-    
+  selectRobotPosition(color) {    
     // 检查是否已配置完所有小棋盘
     const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
     const allConfigured = positions.every(pos => this.boardConfig[pos] !== null);
@@ -344,7 +338,6 @@ class GameConfigurator {
       
       // 更新位置
       this.robotPositions[color] = { x, y };
-      console.log(`[Configurator] ${color}棋子位置已更新:`, this.robotPositions[color]);
       
       // 重新渲染配置
       this.renderRobotConfig();
@@ -579,7 +572,6 @@ class GameConfigurator {
     e.dataTransfer.setData('faceId', faceId);
     
     item.classList.add('dragging');
-    console.log(`[Configurator] 开始拖拽: 棋盘${boardId}, 面${faceId}`);
   }
 
   handleDragEnd(e) {
@@ -605,8 +597,6 @@ class GameConfigurator {
     const faceId = parseInt(e.dataTransfer.getData('faceId'));
     const position = zone.dataset.position;
 
-    console.log(`[Configurator] 放置棋盘${boardId}(面${faceId}) 到 ${position}`);
-
     // 检查颜色冲突
     const board = this.smallBoards.find(b => b.id === boardId);
     if (!board) return;
@@ -629,8 +619,6 @@ class GameConfigurator {
     this.boardConfig[position] = { boardId, faceId };
     this.updateBoardItemStatus(boardId, true);
     this.renderDropZone(zone, boardId, faceId);
-
-    console.log('[Configurator] 当前配置:', this.boardConfig);
     
     // 更新棋子配置状态（检查是否可以设置棋子）
     this.renderRobotConfig();
@@ -714,8 +702,6 @@ class GameConfigurator {
       <div class="drop-zone-icon">📍</div>
       <small style="color: #999;">旋转${rotations[position]}</small>
     `;
-
-    console.log(`[Configurator] 移除 ${position} 的棋盘`);
     
     // 更新棋子配置状态
     this.renderRobotConfig();
@@ -735,7 +721,6 @@ class GameConfigurator {
   }
 
   generateGameCode() {
-    console.log('[Configurator] 生成游戏编码...');
 
     // 验证配置
     const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
@@ -782,10 +767,6 @@ class GameConfigurator {
       // 再生成完整编码
       const gameCode = Encoder.encodeGame(boardCode, this.robotPositions);
       
-      console.log('[Configurator] 生成成功:', gameCode);
-      console.log('[Configurator] 配置:', configArray);
-      console.log('[Configurator] 棋子:', this.robotPositions);
-
       // 显示结果
       document.getElementById('gameCodeDisplay').textContent = gameCode;
       document.getElementById('resultPanel').classList.add('show');
@@ -801,7 +782,6 @@ class GameConfigurator {
   }
 
   randomConfig() {
-    console.log('[Configurator] 生成随机配置...');
 
     // 重置
     this.reset();
@@ -852,11 +832,9 @@ class GameConfigurator {
     this.renderRobotConfig();
 
     this.showMessage('已生成随机配置！', 'success');
-    console.log('[Configurator] 随机配置完成');
   }
 
   reset() {
-    console.log('[Configurator] 重置配置...');
 
     // 清除所有配置
     Object.keys(this.boardConfig).forEach(pos => {
@@ -1063,9 +1041,7 @@ class GameConfigurator {
   showRotatedBoardPreview(boardId, faceId, rotation) {
     const board = this.smallBoards.find(b => b.id === boardId);
     if (!board) return;
-    
-    console.log('[Configurator] 预览旋转后棋盘:', boardId, faceId, rotation);
-    
+        
     // 创建模态框（类似showBoardPreview，但显示旋转后的效果）
     const modal = document.createElement('div');
     modal.className = 'preview-modal';
@@ -1275,9 +1251,7 @@ class GameConfigurator {
   showBoardPreview(boardId) {
     const board = this.smallBoards.find(b => b.id === boardId);
     if (!board) return;
-    
-    console.log('[Configurator] 预览棋盘:', boardId);
-    
+        
     // 创建模态框
     const modal = document.createElement('div');
     modal.className = 'preview-modal';
@@ -1332,9 +1306,7 @@ class GameConfigurator {
         console.error('[Configurator] 面不存在:', faceId);
         return;
       }
-      
-      console.log('[Configurator] 渲染面:', faceId, face);
-      
+            
       // 设置画布大小
       const cellSize = 40;
       const size = 8;

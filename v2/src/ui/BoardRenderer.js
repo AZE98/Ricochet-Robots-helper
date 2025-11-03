@@ -177,7 +177,6 @@ export class BoardRenderer {
       }
     }
     
-    console.log(`[BoardRenderer] 渲染了 ${totalWalls} 段墙壁`);
   }
   
   /**

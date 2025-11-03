@@ -1,10 +1,9 @@
 {
   "id": 2,
-  "color": "blue",
+  "color": "yellow",
   "originalGap": {
     "x": 0,
-    "y": 0,
-    "note": "缺口在左上角(0,0)，有右侧和下侧的墙"
+    "y": 0
   },
   "faces": [
     {
@@ -14,143 +13,217 @@
         {
           "x": 0,
           "y": 0,
-          "sides": ["right", "bottom"],
-          "note": "缺口格子"
+          "sides": [
+            "right",
+            "bottom"
+          ]
         },
         {
           "x": 1,
           "y": 0,
-          "sides": ["left", "right"]
+          "sides": [
+            "left",
+            "right"
+          ]
         },
         {
           "x": 2,
           "y": 0,
-          "sides": ["left", "top"]
+          "sides": [
+            "left",
+            "top"
+          ]
         },
         {
           "x": 7,
           "y": 0,
-          "sides": ["right", "bottom"]
+          "sides": [
+            "bottom",
+            "right"
+          ]
         },
         {
           "x": 0,
           "y": 1,
-          "sides": ["top"]
+          "sides": [
+            "top"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 7,
           "y": 1,
-          "sides": ["right", "top"]
+          "sides": [
+            "top",
+            "right"
+          ]
         },
         {
           "x": 5,
           "y": 2,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 6,
           "y": 2,
-          "sides": ["top", "left"]
+          "sides": [
+            "top",
+            "left"
+          ]
         },
         {
           "x": 7,
           "y": 2,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 4,
           "y": 3,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 7,
           "y": 3,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 4,
           "y": 4,
-          "sides": ["right", "top"]
+          "sides": [
+            "top",
+            "right"
+          ]
         },
         {
           "x": 5,
           "y": 4,
-          "sides": ["left", "bottom"]
+          "sides": [
+            "left",
+            "bottom"
+          ]
         },
         {
           "x": 7,
           "y": 4,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 1,
           "y": 5,
-          "sides": ["bottom", "right"]
+          "sides": [
+            "right",
+            "bottom"
+          ]
         },
         {
           "x": 2,
           "y": 5,
-          "sides": ["left"]
+          "sides": [
+            "left"
+          ]
         },
         {
           "x": 5,
           "y": 5,
-          "sides": ["top"]
+          "sides": [
+            "top"
+          ]
         },
         {
           "x": 7,
           "y": 5,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 1,
           "y": 6,
-          "sides": ["top"]
+          "sides": [
+            "top"
+          ]
         },
         {
           "x": 7,
           "y": 6,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 0,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 1,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 2,
           "y": 7,
-          "sides": ["bottom", "right"]
+          "sides": [
+            "right",
+            "bottom"
+          ]
         },
         {
           "x": 3,
           "y": 7,
-          "sides": ["bottom", "left"]
+          "sides": [
+            "left",
+            "bottom"
+          ]
         },
         {
           "x": 4,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 5,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 6,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 7,
           "y": 7,
-          "sides": ["bottom", "right"]
+          "sides": [
+            "bottom",
+            "right"
+          ]
         }
       ],
       "prisms": [
@@ -158,15 +231,13 @@
           "x": 4,
           "y": 1,
           "direction": "\\",
-          "color": "green",
-          "note": "对角线从左上到右下"
+          "color": "green"
         },
         {
           "x": 5,
           "y": 6,
           "direction": "\\",
-          "color": "red",
-          "note": "对角线从左上到右下"
+          "color": "red"
         }
       ],
       "targets": [
@@ -214,166 +285,240 @@
         {
           "x": 0,
           "y": 0,
-          "sides": ["right", "bottom"]
+          "sides": [
+            "right",
+            "bottom"
+          ]
         },
         {
           "x": 1,
           "y": 0,
-          "sides": ["left"]
+          "sides": [
+            "left"
+          ]
         },
         {
           "x": 7,
           "y": 0,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 0,
           "y": 1,
-          "sides": ["top"]
+          "sides": [
+            "top"
+          ]
         },
         {
           "x": 5,
           "y": 1,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 6,
           "y": 1,
-          "sides": ["left", "bottom"]
+          "sides": [
+            "bottom",
+            "left"
+          ]
         },
         {
           "x": 7,
           "y": 1,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 1,
           "y": 2,
-          "sides": ["right", "bottom"]
+          "sides": [
+            "right",
+            "bottom"
+          ]
         },
         {
           "x": 2,
           "y": 2,
-          "sides": ["left"]
+          "sides": [
+            "left"
+          ]
         },
         {
           "x": 4,
           "y": 2,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 6,
           "y": 2,
-          "sides": ["top"]
+          "sides": [
+            "top"
+          ]
         },
         {
           "x": 7,
           "y": 2,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 1,
           "y": 3,
-          "sides": ["top"]
+          "sides": [
+            "top"
+          ]
         },
         {
           "x": 3,
           "y": 3,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 4,
           "y": 3,
-          "sides": ["left", "top"]
+          "sides": [
+            "left",
+            "top"
+          ]
         },
         {
           "x": 7,
           "y": 3,
-          "sides": ["right", "bottom"]
+          "sides": [
+            "bottom",
+            "right"
+          ]
         },
         {
           "x": 0,
           "y": 4,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 7,
           "y": 4,
-          "sides": ["right", "top"]
+          "sides": [
+            "top",
+            "right"
+          ]
         },
         {
           "x": 0,
           "y": 5,
-          "sides": ["top"]
+          "sides": [
+            "left",
+            "top"
+          ]
         },
         {
           "x": 2,
           "y": 5,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 7,
           "y": 5,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 2,
           "y": 6,
-          "sides": ["top", "right"]
+          "sides": [
+            "right",
+            "top"
+          ]
         },
         {
           "x": 3,
           "y": 6,
-          "sides": ["left"]
+          "sides": [
+            "left"
+          ]
         },
         {
           "x": 7,
           "y": 6,
-          "sides": ["right"]
+          "sides": [
+            "right"
+          ]
         },
         {
           "x": 0,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 1,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 2,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 3,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 4,
           "y": 7,
-          "sides": ["bottom", "right"]
+          "sides": [
+            "right",
+            "bottom"
+          ]
         },
         {
           "x": 5,
           "y": 7,
-          "sides": ["bottom", "left"]
+          "sides": [
+            "left",
+            "bottom"
+          ]
         },
         {
           "x": 6,
           "y": 7,
-          "sides": ["bottom"]
+          "sides": [
+            "bottom"
+          ]
         },
         {
           "x": 7,
           "y": 7,
-          "sides": ["bottom", "right"]
+          "sides": [
+            "right",
+            "bottom"
+          ]
         }
       ],
-      "prisms": [
-      ],
+      "prisms": [],
       "targets": [
         {
           "x": 6,
@@ -414,4 +559,3 @@
     }
   ]
 }
-

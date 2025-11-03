@@ -25,7 +25,6 @@ class RicochetRobotsApp {
   }
   
   async init() {
-    console.log('[App] 初始化应用...');
     
     // 加载内置小棋盘
     await this.loadSmallBoards();
@@ -39,11 +38,9 @@ class RicochetRobotsApp {
     // 检查URL参数
     this.checkUrlParams();
     
-    console.log('[App] 应用初始化完成');
   }
   
   async loadSmallBoards() {
-    console.log('[App] 加载内置小棋盘...');
     
     try {
       // 加载所有4个棋盘数据文件
@@ -58,11 +55,9 @@ class RicochetRobotsApp {
         './data/board-7.json'
       ];
       
-      console.log('[App] 准备加载', boardFiles.length, '个棋盘文件');
       
       for (let i = 0; i < boardFiles.length; i++) {
         try {
-          console.log(`[App] 加载 ${boardFiles[i]}...`);
           const response = await fetch(boardFiles[i]);
           
           if (!response.ok) {
@@ -70,30 +65,14 @@ class RicochetRobotsApp {
           }
           
           const data = await response.json();
-          console.log(`[App] 文件 ${i} 数据:`, {
-            id: data.id,
-            color: data.color,
-            faces: data.faces?.length,
-            faceAWalls: data.faces?.[0]?.walls?.length,
-            faceAPrisms: data.faces?.[0]?.prisms?.length,
-            faceATargets: data.faces?.[0]?.targets?.length
-          });
           
           const smallBoard = new SmallBoard(data);
           this.smallBoards.push(smallBoard);
-          console.log(`[App] 小棋盘 ${i} (ID=${data.id}, color=${data.color}) 创建成功`);
         } catch (error) {
           console.error(`[App] 加载 ${boardFiles[i]} 失败:`, error);
           throw error;
         }
       }
-      
-      console.log('[App] 成功加载', this.smallBoards.length, '个小棋盘');
-      console.log('[App] 小棋盘列表:', this.smallBoards.map(sb => ({
-        id: sb.id,
-        color: sb.color,
-        faces: sb.faces.length
-      })));
       
     } catch (error) {
       console.error('[App] 加载小棋盘失败:', error);
@@ -144,7 +123,6 @@ class RicochetRobotsApp {
     this.boardRenderer = new BoardRenderer(this.elements.canvas);
     // 初始化默认大小的canvas
     this.boardRenderer.initCanvas();
-    console.log('[App] Canvas初始化完成');
   }
   
   bindEvents() {
@@ -185,7 +163,6 @@ class RicochetRobotsApp {
     const code = urlParams.get('code');
     
     if (code) {
-      console.log('[App] 从URL加载游戏:', code);
       this.elements.gameCode.value = code;
       // 延迟加载，确保UI已完全初始化
       setTimeout(() => {
@@ -208,11 +185,9 @@ class RicochetRobotsApp {
     }
     
     try {
-      console.log('[App] 加载游戏:', code);
       
       // 解码游戏
       const decoded = Encoder.decodeGame(code);
-      console.log('[App] 解码结果:', decoded);
       
       // 创建游戏
       this.game = new Game(code, this.smallBoards);
@@ -223,10 +198,7 @@ class RicochetRobotsApp {
       
       // 更新BoardRenderer
       this.boardRenderer.setBoard(this.game.board);
-      
-      // 输出详细的棋盘数据用于调试
-      this.logBoardDebugInfo();
-      
+            
       // 渲染
       this.render();
       
@@ -246,11 +218,9 @@ class RicochetRobotsApp {
   
   loadRandomGame() {
     try {
-      console.log('[App] 生成随机游戏...');
       
       // 生成随机游戏编码
       const randomCode = Encoder.generateRandomGame();
-      console.log('[App] 随机编码:', randomCode);
       
       // 设置到输入框
       this.elements.gameCode.value = randomCode;
@@ -286,20 +256,6 @@ class RicochetRobotsApp {
   
   updateTargetList() {
     const targets = this.game.getAvailableTargets();
-    
-    console.log('[App] 更新终点列表:', {
-      totalTargets: this.game.board.getAllTargets().length,
-      availableTargets: targets.length,
-      occupiedPositions: this.game.robots.map(r => `(${r.x},${r.y})`),
-      usedTargets: this.game.rounds.map(r => r.targetInfo.id),
-      targets: targets.map(t => ({
-        id: t.target.id,
-        name: t.displayName,
-        pos: `(${t.position.x},${t.position.y})`,
-        color: t.target.color,
-        shape: t.target.shape
-      }))
-    });
     
     if (targets.length === 0) {
       this.elements.targetList.innerHTML = '<div class="loading">没有可用终点</div>';
@@ -354,7 +310,6 @@ class RicochetRobotsApp {
     });
     
     this.selectedTarget = this.game.board.getTargetById(targetId);
-    console.log('[App] 选中终点:', this.selectedTarget);
     
     // 启用解题按钮
     this.elements.solveBtn.disabled = false;
@@ -387,7 +342,6 @@ class RicochetRobotsApp {
     let bestSteps = Infinity;
     
     for (const robot of eligibleRobots) {
-      console.log(`[App] 尝试 ${robot.color} 棋子...`);
       
       const result = this.pathFinder.findPath(
         robot.color,
@@ -423,125 +377,6 @@ class RicochetRobotsApp {
     }
     
     this.elements.solveBtn.disabled = false;
-  }
-  
-  
-  
-  
-  // ========== 调试日志方法 ==========
-  
-  logBoardDebugInfo() {
-    console.log('\n' + '='.repeat(80));
-    console.log('📋 棋盘完整数据调试信息');
-    console.log('='.repeat(80));
-    
-    // 1. 基本信息
-    console.log('\n【1. 基本信息】');
-    console.log(`  棋盘大小: ${this.game.board.size}x${this.game.board.size}`);
-    console.log(`  小棋盘配置:`, this.game.board.config);
-    
-    // 2. 棋子信息
-    console.log('\n【2. 棋子位置】');
-    this.game.robots.forEach(robot => {
-      console.log(`  ${robot.color}棋子: (${robot.x}, ${robot.y})`);
-    });
-    
-    // 3. 终点信息
-    console.log('\n【3. 终点列表】');
-    const allTargets = this.game.board.targets;
-    console.log(`  总共 ${allTargets.length} 个终点`);
-    allTargets.forEach((target, index) => {
-      console.log(`  [${index + 1}] ${target.getDisplayName()} 位置(${target.x}, ${target.y})`);
-      console.log(`      形状=${target.shape}, 颜色=${target.color || 'rainbow'}`);
-    });
-    
-    // 4. 分光镜信息
-    console.log('\n【4. 分光镜列表】');
-    let prismCount = 0;
-    const prisms = [];
-    for (let y = 0; y < this.game.board.size; y++) {
-      for (let x = 0; x < this.game.board.size; x++) {
-        const cell = this.game.board.getCell(x, y);
-        if (cell && cell.hasPrism()) {
-          prismCount++;
-          prisms.push({
-            x, y,
-            direction: cell.prism.direction,
-            color: cell.prism.color
-          });
-        }
-      }
-    }
-    console.log(`  总共 ${prismCount} 个分光镜`);
-    prisms.forEach((prism, index) => {
-      console.log(`  [${index + 1}] 位置(${prism.x}, ${prism.y}): 方向=${prism.direction}, 颜色=${prism.color}`);
-    });
-    
-    // 5. 墙壁统计
-    console.log('\n【5. 墙壁统计】');
-    let wallCount = 0;
-    const wallSample = [];
-    for (let y = 0; y < this.game.board.size; y++) {
-      for (let x = 0; x < this.game.board.size; x++) {
-        const cell = this.game.board.getCell(x, y);
-        if (cell) {
-          ['top', 'right', 'bottom', 'left'].forEach(side => {
-            if (cell.walls[side]) {
-              wallCount++;
-              if (wallSample.length < 10) {
-                wallSample.push({ x, y, side });
-              }
-            }
-          });
-        }
-      }
-    }
-    console.log(`  总墙壁数: ${wallCount} 段`);
-    console.log(`  墙壁示例 (前10个):`);
-    wallSample.forEach(w => {
-      console.log(`    位置(${w.x}, ${w.y}) ${w.side}侧`);
-    });
-    
-    // 6. 中央区域
-    console.log('\n【6. 中央禁区】');
-    const blocked = CONSTANTS.CENTRAL_BLOCKED;
-    console.log(`  禁区坐标: (${blocked.x}, ${blocked.y}) 大小 ${blocked.width}x${blocked.height}`);
-    
-    // 7. 格子采样（显示几个关键位置的详细信息）
-    console.log('\n【7. 关键格子详情】');
-    const samplePositions = [
-      { x: 0, y: 0, name: '左上角' },
-      { x: 15, y: 0, name: '右上角' },
-      { x: 0, y: 15, name: '左下角' },
-      { x: 15, y: 15, name: '右下角' },
-      { x: 7, y: 7, name: '中央左上' },
-      { x: 8, y: 8, name: '中央右下' }
-    ];
-    
-    samplePositions.forEach(pos => {
-      const cell = this.game.board.getCell(pos.x, pos.y);
-      if (cell) {
-        const walls = ['top', 'right', 'bottom', 'left']
-          .filter(side => cell.walls[side])
-          .join(', ') || '无';
-        console.log(`  ${pos.name}(${pos.x}, ${pos.y}):`);
-        console.log(`    墙壁: ${walls}`);
-        console.log(`    分光镜: ${cell.hasPrism() ? `${cell.prism.direction} ${cell.prism.color}` : '无'}`);
-        console.log(`    终点: ${cell.hasTarget() ? cell.target.getDisplayName() : '无'}`);
-      }
-    });
-    
-    // 8. 路径搜索器状态
-    console.log('\n【8. PathFinder状态】');
-    console.log(`  初始化: ${this.pathFinder ? '✓' : '✗'}`);
-    if (this.pathFinder) {
-      console.log(`  棋盘引用: ${this.pathFinder.board ? '✓' : '✗'}`);
-      console.log(`  棋子数量: ${this.pathFinder.robots.length}`);
-    }
-    
-    console.log('\n' + '='.repeat(80));
-    console.log('📋 调试信息输出完毕');
-    console.log('='.repeat(80) + '\n');
   }
   
   // ========== 动画控制方法 ==========

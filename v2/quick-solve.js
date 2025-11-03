@@ -41,7 +41,6 @@ class QuickSolveApp {
   }
   
   async init() {
-    console.log('[QuickSolve] 初始化...');
     
     await this.loadSmallBoards();
     this.calculateCanvasSize();
@@ -57,7 +56,6 @@ class QuickSolveApp {
       this.renderMainBoard();
     });
     
-    console.log('[QuickSolve] 初始化完成');
   }
   
   async loadSmallBoards() {
@@ -207,65 +205,6 @@ class QuickSolveApp {
     
     // 详细调试日志
     if (this.phase === 'robot') {
-      console.group('🖱️ 点击调试信息');
-      
-      console.log('📍 1. 原始点击位置 (相对于viewport):');
-      console.log(`   clientX: ${e.clientX.toFixed(2)}px`);
-      console.log(`   clientY: ${e.clientY.toFixed(2)}px`);
-      
-      console.log('\n📐 2. Canvas位置和尺寸:');
-      console.log(`   rect.left: ${rect.left.toFixed(2)}px`);
-      console.log(`   rect.top: ${rect.top.toFixed(2)}px`);
-      console.log(`   rect.width: ${rect.width.toFixed(2)}px (显示宽度)`);
-      console.log(`   rect.height: ${rect.height.toFixed(2)}px (显示高度)`);
-      console.log(`   canvas.width: ${canvas.width}px (内部分辨率)`);
-      console.log(`   canvas.height: ${canvas.height}px (内部分辨率)`);
-      
-      console.log('\n🎯 3. 相对于Canvas的点击位置:');
-      console.log(`   clickX = ${e.clientX.toFixed(2)} - ${rect.left.toFixed(2)} = ${clickX.toFixed(2)}px`);
-      console.log(`   clickY = ${e.clientY.toFixed(2)} - ${rect.top.toFixed(2)} = ${clickY.toFixed(2)}px`);
-      
-      console.log('\n🔢 4. 缩放比例计算:');
-      console.log(`   scaleX = ${canvas.width} / ${rect.width.toFixed(2)} = ${scaleX.toFixed(4)}`);
-      console.log(`   scaleY = ${canvas.height} / ${rect.height.toFixed(2)} = ${scaleY.toFixed(4)}`);
-      
-      console.log('\n🎨 5. Canvas内部坐标:');
-      console.log(`   canvasX = ${clickX.toFixed(2)} × ${scaleX.toFixed(4)} = ${canvasX.toFixed(2)}px`);
-      console.log(`   canvasY = ${clickY.toFixed(2)} × ${scaleY.toFixed(4)} = ${canvasY.toFixed(2)}px`);
-      
-      console.log('\n📏 6. 格子坐标计算 (BoardRenderer.padding = 0):');
-      console.log(`   cellSize = ${canvas.width} / 16 = ${cellSize.toFixed(2)}px`);
-      console.log(`   gridX = floor(${canvasX.toFixed(2)} / ${cellSize.toFixed(2)}) = floor(${(canvasX/cellSize).toFixed(4)}) = ${x}`);
-      console.log(`   gridY = floor(${canvasY.toFixed(2)} / ${cellSize.toFixed(2)}) = floor(${(canvasY/cellSize).toFixed(4)}) = ${y}`);
-      
-      console.log('\n✅ 7. 最终结果:');
-      console.log(`   格子坐标: (${x}, ${y})`);
-      
-      // 计算格子的边界
-      const cellLeft = x * cellSize;
-      const cellRight = (x + 1) * cellSize;
-      const cellTop = y * cellSize;
-      const cellBottom = (y + 1) * cellSize;
-      const cellCenterX = (cellLeft + cellRight) / 2;
-      const cellCenterY = (cellTop + cellBottom) / 2;
-      
-      console.log(`   格子范围: X[${cellLeft.toFixed(2)}, ${cellRight.toFixed(2)}], Y[${cellTop.toFixed(2)}, ${cellBottom.toFixed(2)}]`);
-      console.log(`   格子中心: (${cellCenterX.toFixed(2)}, ${cellCenterY.toFixed(2)})`);
-      console.log(`   点击偏移: X偏移=${(canvasX - cellCenterX).toFixed(2)}px, Y偏移=${(canvasY - cellCenterY).toFixed(2)}px`);
-      
-      // 判断点击在格子的哪个区域
-      const relX = (canvasX - cellLeft) / cellSize;
-      const relY = (canvasY - cellTop) / cellSize;
-      let region = '';
-      if (relY < 0.5) {
-        region = relX < 0.5 ? '左上角' : '右上角';
-      } else {
-        region = relX < 0.5 ? '左下角' : '右下角';
-      }
-      console.log(`   点击区域: ${region} (相对位置: ${(relX*100).toFixed(1)}%, ${(relY*100).toFixed(1)}%)`);
-      
-      console.groupEnd();
-      
       // 可视化点击位置
       this.visualizeClick(canvasX, canvasY, x, y, cellSize);
     }

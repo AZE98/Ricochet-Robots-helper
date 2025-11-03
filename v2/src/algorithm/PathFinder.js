@@ -30,10 +30,6 @@ export class PathFinder {
     
     this.debug = debug;
     
-    if (debug) {
-      console.log(`[PathFinder] 开始搜索: ${robotColor}棋子 → (${targetPos.x},${targetPos.y})`);
-    }
-    
     // 找到目标棋子
     const targetRobot = this.robots.find(r => r.color === robotColor);
     if (!targetRobot) {
@@ -43,15 +39,8 @@ export class PathFinder {
       };
     }
     
-    if (debug) {
-      console.log(`[PathFinder] 起始位置: (${targetRobot.x},${targetRobot.y})`);
-    }
-    
     // 检查目标位置是否有效
     if (!this.board.isValidPosition(targetPos.x, targetPos.y)) {
-      if (debug) {
-        console.log(`[PathFinder] 目标位置无效`);
-      }
       return {
         success: false,
         message: 'Target position is invalid'
@@ -95,14 +84,10 @@ export class PathFinder {
     const directions = ['up', 'down', 'left', 'right'];
     
     if (this.debug) {
-      console.log(`[BFS] 初始状态:`, initialState.robots);
     }
     
     while (queue.length > 0) {
       if (statesExplored > this.maxIterations) {
-        if (this.debug) {
-          console.log(`[BFS] 超过最大迭代次数`);
-        }
         return {
           success: false,
           message: 'Search space too large (exceeded 1M states)',
@@ -113,10 +98,6 @@ export class PathFinder {
       
       const current = queue.shift();
       statesExplored++;
-      
-      if (this.debug && statesExplored % 100 === 0) {
-        console.log(`[BFS] 已探索${statesExplored}个状态，队列长度${queue.length}`);
-      }
       
       // 尝试移动每个棋子
       for (let i = 0; i < current.robots.length; i++) {
@@ -148,17 +129,9 @@ export class PathFinder {
             // 找到解！但需要检查是否至少2步
             const newSteps = current.steps + 1;
             
-            if (this.debug) {
-              console.log(`[BFS] 找到路径！步数:${newSteps}, 移动棋子:${robot.color}从(${robot.x},${robot.y})→(${moveResult.finalX},${moveResult.finalY})`);
-              console.log(`[BFS] 目标棋子${targetRobot.color}到达(${movedRobot.x},${movedRobot.y})`);
-            }
-            
             // 游戏规则：不允许1步直达
             if (newSteps < 2) {
               // 1步就到了，不符合规则，继续搜索
-              if (this.debug) {
-                console.log(`[BFS] 跳过1步解决方案，继续搜索...`);
-              }
               continue;
             }
             
@@ -169,10 +142,6 @@ export class PathFinder {
               to: { x: moveResult.finalX, y: moveResult.finalY },
               segments: moveResult.segments
             }];
-            
-            if (this.debug) {
-              console.log(`[BFS] 返回解决方案`, finalPath);
-            }
             
             return {
               success: true,
@@ -202,12 +171,6 @@ export class PathFinder {
         }
       }
     }
-    
-    // 没有找到路径
-    if (this.debug) {
-      console.log(`[BFS] 没有找到路径，已探索${statesExplored}个状态`);
-    }
-    
     return {
       success: false,
       message: 'No path found',
@@ -236,25 +199,14 @@ export class PathFinder {
     // 首次移动必须发生
     let firstMove = true;
     
-    if (this.debug) {
-      console.log(`[simulateMove] 开始模拟: ${robot.color}棋子 从(${x},${y}) 向${direction}`);
-    }
-    
     while (stepCount < maxSteps) {
       const segmentStart = { x, y, direction: currentDir };
-      
-      if (this.debug) {
-        console.log(`  [段${segments.length + 1}] 从(${x},${y}) 向${currentDir}移动...`);
-      }
       
       // 沿当前方向移动，直到遇到障碍
       const moveResult = this.moveInDirection(x, y, currentDir, allRobots);
       
       if (!moveResult.moved) {
         // 无法移动
-        if (this.debug) {
-          console.log(`  [段${segments.length + 1}] 无法移动 (firstMove=${firstMove})`);
-        }
         if (firstMove) {
           // 第一次移动就无法移动，返回未移动
           break;
@@ -268,10 +220,6 @@ export class PathFinder {
       x = moveResult.x;
       y = moveResult.y;
       
-      if (this.debug) {
-        console.log(`  [段${segments.length + 1}] 移动到(${x},${y})`);
-      }
-      
       // 记录这一段移动
       segments.push({
         from: segmentStart,
@@ -284,23 +232,11 @@ export class PathFinder {
       if (cell && cell.hasPrism()) {
         const prism = cell.prism;
         
-        if (this.debug) {
-          console.log(`  [分光镜] 位置(${x},${y}) 发现分光镜: 方向${prism.direction}, 颜色${prism.color}`);
-          console.log(`  [分光镜] 棋子颜色: ${robot.color}, 当前移动方向: ${currentDir}`);
-        }
-        
         // 计算折射后的方向
         const newDir = prism.refract(currentDir, robot.color);
         
-        if (this.debug) {
-          console.log(`  [分光镜] 折射结果: ${currentDir} → ${newDir}`);
-        }
-        
         if (newDir === currentDir) {
           // 同色直通，停止
-          if (this.debug) {
-            console.log(`  [分光镜] 同色直通，停止移动`);
-          }
           break;
         }
         
@@ -309,25 +245,15 @@ export class PathFinder {
         const key = `${x},${y},${newDir}`;
         if (visited.has(key)) {
           // 检测到循环，停止
-          if (this.debug) {
-            console.log(`  [分光镜] 检测到循环 (${key})，停止移动`);
-          }
           break;
         }
         visited.add(key);
-        
-        if (this.debug) {
-          console.log(`  [分光镜] 异色折射，从(${x},${y})继续向${newDir}移动`);
-        }
         
         currentDir = newDir;
         stepCount++;
         // 继续循环，从分光镜位置沿新方向移动
       } else {
         // 没有分光镜，停止
-        if (this.debug) {
-          console.log(`  [段${segments.length}] 位置(${x},${y})无分光镜，停止移动`);
-        }
         break;
       }
     }
@@ -335,10 +261,6 @@ export class PathFinder {
     const finalX = x;
     const finalY = y;
     const moved = (finalX !== robot.x || finalY !== robot.y);
-    
-    if (this.debug) {
-      console.log(`[simulateMove] 结束: 从(${robot.x},${robot.y}) → (${finalX},${finalY}), 移动=${moved}, 段数=${segments.length}`);
-    }
     
     return {
       moved,
@@ -373,7 +295,6 @@ export class PathFinder {
     }
     
     let movedAtLeastOnce = false;
-    let stepsTaken = 0;
     
     while (true) {
       const nextX = x + delta.dx;
@@ -382,26 +303,17 @@ export class PathFinder {
       // 检查边界
       if (nextX < 0 || nextX >= this.board.size || 
           nextY < 0 || nextY >= this.board.size) {
-        if (this.debug && stepsTaken === 0) {
-          console.log(`    [moveInDirection] 边界阻挡: (${x},${y}) → (${nextX},${nextY})`);
-        }
         break;
       }
       
       // 检查是否是中央不可达区域
       if (this.board.isInCentralArea(nextX, nextY)) {
-        if (this.debug && stepsTaken === 0) {
-          console.log(`    [moveInDirection] 中央区域阻挡: (${x},${y}) → (${nextX},${nextY})`);
-        }
         break;
       }
       
       // 检查墙壁
       const currentCell = this.board.getCell(x, y);
       if (this.hasWallInDirection(currentCell, direction)) {
-        if (this.debug && stepsTaken === 0) {
-          console.log(`    [moveInDirection] 墙壁阻挡: (${x},${y}) 向${direction}有墙`);
-        }
         break;
       }
       
@@ -410,9 +322,6 @@ export class PathFinder {
         r.x === nextX && r.y === nextY && !(r.x === startX && r.y === startY)
       );
       if (hasOtherRobot) {
-        if (this.debug && stepsTaken === 0) {
-          console.log(`    [moveInDirection] 棋子阻挡: (${x},${y}) → (${nextX},${nextY})`);
-        }
         break;
       }
       
@@ -420,25 +329,16 @@ export class PathFinder {
       x = nextX;
       y = nextY;
       movedAtLeastOnce = true;
-      stepsTaken++;
       
       // 检查是否到达分光镜
       // 如果当前位置有分光镜，停止移动（在simulateMove中会处理折射）
       const nextCell = this.board.getCell(x, y);
       if (nextCell && nextCell.hasPrism()) {
-        if (this.debug) {
-          console.log(`    [moveInDirection] 到达分光镜: (${x},${y}), 移动${stepsTaken}步`);
-        }
         break;
       }
     }
     
     const moved = movedAtLeastOnce;
-    
-    if (this.debug && moved) {
-      console.log(`    [moveInDirection] 移动完成: (${startX},${startY}) → (${x},${y}), 步数=${stepsTaken}`);
-    }
-    
     return { moved, x, y };
   }
   

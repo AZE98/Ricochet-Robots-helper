@@ -28,7 +28,6 @@ class InteractiveGameConfigurator {
   }
   
   async init() {
-    console.log('[Configurator] 初始化...');
     
     // 加载所有小棋盘
     await this.loadSmallBoards();
@@ -48,7 +47,6 @@ class InteractiveGameConfigurator {
       this.renderMainBoard();
     });
     
-    console.log('[Configurator] 初始化完成');
   }
   
   calculateCanvasSize() {
@@ -90,13 +88,6 @@ class InteractiveGameConfigurator {
     this.cellSize = Math.floor(maxSize / 16);
     this.canvasSize = this.cellSize * 16;
     
-    console.log('[Configurator] Canvas尺寸:', {
-      canvasSize: this.canvasSize,
-      cellSize: this.cellSize,
-      viewport: [window.innerWidth, window.innerHeight],
-      wrapper: [wrapperRect.width, wrapperRect.height]
-    });
-    
     // 设置canvas的实际渲染尺寸
     canvas.width = this.canvasSize;
     canvas.height = this.canvasSize;
@@ -125,9 +116,8 @@ class InteractiveGameConfigurator {
         const response = await fetch(boardFiles[i]);
         const data = await response.json();
         this.smallBoards.push(data);
-        console.log(`[Configurator] 加载棋盘 ${i}:`, data.color);
       } catch (error) {
-        console.error(`[Configurator] 加载 ${boardFiles[i]} 失败:`, error);
+        console.error(`加载 ${boardFiles[i]} 失败:`, error);
       }
     }
   }
@@ -204,16 +194,6 @@ class InteractiveGameConfigurator {
     // 转换为格子坐标
     const x = Math.floor(canvasX / this.cellSize);
     const y = Math.floor(canvasY / this.cellSize);
-    
-    console.log('[Configurator] 点击:', {
-      click: [clickX.toFixed(1), clickY.toFixed(1)],
-      display: [displayWidth, displayHeight],
-      canvas: [canvasX.toFixed(1), canvasY.toFixed(1)],
-      canvasSize: this.canvasSize,
-      cellSize: this.cellSize,
-      grid: [x, y],
-      scale: [scaleX.toFixed(3), scaleY.toFixed(3)]
-    });
     
     // 如果正在设置棋子
     if (this.settingRobotColor) {
@@ -321,9 +301,7 @@ class InteractiveGameConfigurator {
     
     // 筛选该颜色的棋盘
     const availableBoards = this.smallBoards.filter(b => b.color === color);
-    
-    console.log('[Configurator] 可选棋盘:', availableBoards.length);
-    
+        
     // 获取旋转角度
     const rotations = [180, 270, 90, 0]; // topLeft, topRight, bottomLeft, bottomRight
     const rotation = rotations[this.currentPosition];
@@ -670,9 +648,7 @@ class InteractiveGameConfigurator {
       // 生成编码
       const boardCode = Encoder.encodeBoardConfig(this.config);
       const gameCode = Encoder.encodeGame(boardCode, this.robotPositions);
-      
-      console.log('[Configurator] 游戏编码:', gameCode);
-      
+            
       // 显示结果
       document.getElementById('gameCode').textContent = gameCode;
       document.getElementById('resultPanel').style.display = 'block';

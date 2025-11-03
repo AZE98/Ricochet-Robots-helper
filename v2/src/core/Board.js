@@ -50,29 +50,20 @@ export class Board {
    * 初始化大棋盘
    */
   init() {
-    console.log('[Board] 开始初始化16×16大棋盘');
-    console.log('[Board] 配置:', this.config);
-    console.log('[Board] 可用小棋盘数量:', this.smallBoards.length);
-    
     // 1. 创建16×16空棋盘
     this.createEmptyCells();
-    console.log('[Board] 空格子创建完成');
     
     // 2. 验证配置（4种不同颜色）
     this.validateConfig();
-    console.log('[Board] 配置验证通过');
     
     // 3. 加载并放置4个小棋盘
     this.placeSmallBoards();
-    console.log('[Board] 小棋盘放置完成');
     
     // 4. 设置中央2×2不可达区域
     this.setCentralBlockedArea();
-    console.log('[Board] 中央区域设置完成');
     
     // 5. 收集所有终点
     this.collectTargets();
-    console.log('[Board] 终点收集完成，共', this.targets?.length || 0, '个终点');
   }
   
   /**
@@ -95,7 +86,6 @@ export class Board {
       this.cells[i][this.size - 1].setWall('right', true);
       boundaryWalls += 4;
     }
-    console.log(`[Board] 外边界墙壁: ${boundaryWalls} 段`);
   }
   
   /**
@@ -134,15 +124,9 @@ export class Board {
       bottomRight: { x: 8, y: 8 }
     };
     
-    console.log('[Board] 开始放置4个小棋盘');
     
     positions.forEach((position, index) => {
       const boardConfig = this.config[index];
-      console.log(`[Board] 位置 ${index} (${position}):`, {
-        boardId: boardConfig.boardId,
-        faceId: boardConfig.faceId,
-        rotation: boardConfig.rotation
-      });
       
       const smallBoard = this.smallBoards[boardConfig.boardId];
       
@@ -151,21 +135,13 @@ export class Board {
         throw new Error(`Small board ${boardConfig.boardId} not found`);
       }
       
-      console.log(`[Board] 找到小棋盘:`, {
-        id: smallBoard.id,
-        color: smallBoard.color,
-        faces: smallBoard.faces.length
-      });
-      
       const offset = offsets[position];
       
       // 计算旋转角度
       const angle = smallBoard.calculateRotationForPosition(position);
-      console.log(`[Board] 旋转角度: ${angle}°`);
       
       // 获取旋转后的小棋盘格子
       const rotatedCells = smallBoard.rotateCells(boardConfig.faceId, angle);
-      console.log(`[Board] 旋转后的格子数组大小: ${rotatedCells.length}×${rotatedCells[0]?.length}`);
       
       // 统计旋转后小地图的墙壁数量
       let sourceWallCount = 0;
@@ -177,7 +153,6 @@ export class Board {
           });
         }
       }
-      console.log(`[Board] 旋转后小地图总墙壁数: ${sourceWallCount}`);
       
       // 复制到大棋盘
       let wallCount = 0;
@@ -249,14 +224,6 @@ export class Board {
           }
         }
       }
-      
-      console.log(`[Board] 位置 ${position} 完成:`, {
-        sourceWalls: sourceWallCount,
-        copiedWalls: wallCount,
-        skippedWalls: skippedWalls,
-        prisms: prismCount,
-        targets: targetCount
-      });
     });
   }
   
